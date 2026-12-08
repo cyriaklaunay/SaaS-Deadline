@@ -31,6 +31,9 @@ Extrais les informations et réponds UNIQUEMENT par un objet JSON, sans texte au
 - periodicite : "mensuel" | "trimestriel" | "annuel" | "unique"
 Si une information n'apparaît pas clairement dans le document, mets null plutôt que de deviner. Si la date de fin se déduit d'une date de début et d'une durée, calcule-la.`;
 
+// Modèles essayés dans l'ordre si le premier est refusé par l'API (nom inconnu).
+const MODELES = ["claude-sonnet-5-5", "claude-sonnet-4-5", "claude-haiku-4-5"];
+
 export async function POST(req: Request) {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
@@ -40,8 +43,8 @@ export async function POST(req: Request) {
   const file = form.get("file");
   if (!(file instanceof File) || file.type !== "application/pdf")
     return NextResponse.json({ error: "Fichier PDF requis" }, { status: 400 });
-  if (file.size > 10 * 1024 * 1024)
-    return NextResponse.json({ error: "PDF trop volumineux (10 Mo max)" }, { status: 400 });
+  if (file.size > 4 * 1024 * 1024)
+    return NextResponse.json({ error: "PDF trop volumineux (4 Mo max)" }, { status: 400 });
 
   const bytes = Buffer.from(await file.arrayBuffer());
 
@@ -49,26 +52,53 @@ export async function POST(req: Request) {
   const { error: upErr } = await supabase.storage.from("documents").upload(path, bytes, { contentType: "application/pdf" });
   if (upErr) return NextResponse.json({ error: upErr.message }, { status: 500 });
 
-  try {
-    const anthropic = new Anthropic();
-    const res = await anthropic.messages.create({
-      model: "claude-sonnet-5-5",
-      max_tokens: 1000,
-      messages: [
-        {
-          role: "user",
-          content: [
-            { type: "document", source: { type: "base64", media_type: "application/pdf", data: bytes.toString("base64") } },
-            { type: "text", text: PROMPT },
-          ],
-        },
-      ],
+  if (!process.env.ANTHROPIC_API_KEY)
+    return NextResponse.json({
+      document_path: path, extracted: null,
+      warning: "Analyse impossible : la clé ANTHROPIC_API_KEY est absente sur le serveur. Remplissez les champs à la main.",
     });
-    const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
-    const json = JSON.parse(text.slice(text.indexOf("{"), text.lastIndexOf("}") + 1));
-    return NextResponse.json({ document_path: path, extracted: Result.parse(json) });
-  } catch {
-    // Le document est conservé : l'utilisateur peut remplir le formulaire à la main.
-    return NextResponse.json({ document_path: path, extracted: null, warning: "Analyse automatique impossible, remplissez les champs." });
+
+  const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY.trim() });
+  let derniereErreur = "";
+
+  for (const model of MODELES) {
+    try {
+      const res = await anthropic.messages.create({
+        model,
+        max_tokens: 1000,
+        messages: [
+          {
+            role: "user",
+            content: [
+              { type: "document", source: { type: "base64", media_type: "application/pdf", data: bytes.toString("base64") } },
+              { type: "text", text: PROMPT },
+            ],
+          },
+        ],
+      });
+      const text = res.content.map((b) => (b.type === "text" ? b.text : "")).join("");
+      const debut = text.indexOf("{");
+      const fin = text.lastIndexOf("}");
+      if (debut === -1 || fin === -1) {
+        derniereErreur = "la réponse de l'IA ne contenait pas de données lisibles";
+        break;
+      }
+      const json = JSON.parse(text.slice(debut, fin + 1));
+      return NextResponse.json({ document_path: path, extracted: Result.parse(json) });
+    } catch (e) {
+      const status = (e as { status?: number }).status;
+      const message = e instanceof Error ? e.message : String(e);
+      derniereErreur = `${status ? `erreur ${status} — ` : ""}${message}`.slice(0, 250);
+      console.error("[extract]", model, derniereErreur);
+      // 404 = nom de modèle inconnu : on essaie le suivant. Toute autre erreur est définitive.
+      if (status !== 404) break;
+    }
   }
+
+  // Le document est conservé : l'utilisateur peut remplir le formulaire à la main.
+  return NextResponse.json({
+    document_path: path,
+    extracted: null,
+    warning: `Analyse automatique impossible (${derniereErreur}). Remplissez les champs.`,
+  });
 }
