@@ -29,9 +29,26 @@ Extrais les informations et réponds UNIQUEMENT par un objet JSON, sans texte au
 - tacite_reconduction : true si le contrat se renouvelle automatiquement
 - montant : montant en euros pour une période (nombre), ou null
 - periodicite : "mensuel" | "trimestriel" | "annuel" | "unique"
+Pour un abonnement ou une facture récurrente (mensuel, trimestriel, annuel), mets tacite_reconduction à true : il se renouvelle tant qu'on ne le résilie pas. Pour montant, donne le prix d'UNE période (ex. le prix mensuel d'un abonnement mensuel), en euros, avec un point pour les décimales.
 Si une information n'apparaît pas clairement dans le document, mets null plutôt que de deviner. Si la date de fin se déduit d'une date de début et d'une durée, calcule-la.`;
 
 // Modèles essayés dans l'ordre si le premier est refusé par l'API (nom inconnu).
+const MOIS = { mensuel: 1, trimestriel: 3, annuel: 12 } as const;
+
+/** Prochaine occurrence à partir de la date de début (ex. facture mensuelle du 06/02 → prochain 06 du mois). */
+function prochaineOccurrence(debut: string, periodicite: keyof typeof MOIS) {
+  const [y, m, j] = debut.split("-").map(Number);
+  const aujourdhui = new Date().toISOString().slice(0, 10);
+  for (let i = 1; i < 600; i++) {
+    const d = new Date(Date.UTC(y, m - 1 + i * MOIS[periodicite], 1));
+    const fin = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(j, fin));
+    const iso = d.toISOString().slice(0, 10);
+    if (iso > aujourdhui) return iso;
+  }
+  return null;
+}
+
 const MODELES = ["claude-sonnet-5-5", "claude-sonnet-4-5", "claude-haiku-4-5"];
 
 export async function POST(req: Request) {
@@ -84,7 +101,10 @@ export async function POST(req: Request) {
         break;
       }
       const json = JSON.parse(text.slice(debut, fin + 1));
-      return NextResponse.json({ document_path: path, extracted: Result.parse(json) });
+      const extracted = Result.parse(json);
+      if (!extracted.date_echeance && extracted.date_debut && extracted.periodicite !== "unique")
+        extracted.date_echeance = prochaineOccurrence(extracted.date_debut, extracted.periodicite);
+      return NextResponse.json({ document_path: path, extracted });
     } catch (e) {
       const status = (e as { status?: number }).status;
       const message = e instanceof Error ? e.message : String(e);
