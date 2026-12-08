@@ -83,7 +83,7 @@ export default async function Dashboard() {
               return (
                 <tr key={e.id} className="border-t">
                   <td className="p-3">
-                    <div className="font-medium">{url ? <a href={url} target="_blank" className="hover:underline">{e.nom}</a> : e.nom}</div>
+                    <div className="font-medium">{url ? <a href={url} target="_blank" className="text-blue-700 hover:underline">{"📄 "}{e.nom}</a> : e.nom}</div>
                     <div className="text-xs text-slate-500">
                       {e.type}{e.fournisseur ? ` · ${e.fournisseur}` : ""}{e.tacite_reconduction ? " · reconduction tacite" : ""}
                     </div>
