@@ -37,16 +37,6 @@ export function Icon({ name, size = 18, className = "" }: { name: IconName; size
   );
 }
 
-export function Logo({ className = "", sombre = false }: { className?: string; sombre?: boolean }) {
-  return (
-    <span className={`inline-flex items-center gap-2 ${className}`}>
-      <svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true">
-        <rect x="1" y="3" width="26" height="24" rx="6" fill="currentColor" />
-        <rect x="1" y="3" width="26" height="8" rx="6" fill="var(--color-accent)" />
-        <rect x="1" y="8" width="26" height="3" fill="var(--color-accent)" />
-        <path d="M8 19.5l4 4 8-8" stroke={sombre ? "var(--color-ink)" : "var(--color-surface)"} strokeWidth="2.4" fill="none" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-      <span className="font-display text-xl font-semibold tracking-tight">Deadline</span>
-    </span>
-  );
+export function Logo({ className = "" }: { className?: string }) {
+  return <span className={`font-display text-2xl font-semibold tracking-tight ${className}`}>Deadline</span>;
 }

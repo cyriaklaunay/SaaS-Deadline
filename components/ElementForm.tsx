@@ -2,8 +2,7 @@
 import { useState, useTransition } from "react";
 import { ajouterElement, modifierElement } from "@/app/(app)/actions";
 import {
-  PERIODES, PERIODE_LABELS, PERIODE_SUFFIXE, TYPES, TYPE_LABELS,
-  coutAnnuel, dateLimite, fmtDate, fmtEur, type Element, type Periodicite,
+  TYPES, TYPE_LABELS, coutAnnuel, dateLimite, fmtDate, fmtEur, type Element, type Periodicite, type TypeElement,
 } from "@/lib/types";
 import { Icon } from "./icons";
 
@@ -26,21 +25,33 @@ type Extrait = {
 
 const MAX_OCTETS = 4 * 1024 * 1024;
 
-const saisie =
-  "w-full rounded-lg border bg-surface px-3 py-2.5 text-[15px] outline-none transition-colors focus:border-accent focus:ring-2 focus:ring-accent/20";
+const FREQUENCES: { v: Periodicite; l: string; d: string }[] = [
+  { v: "mensuel", l: "Chaque mois", d: "Abonnement mensuel" },
+  { v: "trimestriel", l: "Chaque trimestre", d: "Tous les 3 mois" },
+  { v: "annuel", l: "Chaque année", d: "Une fois par an" },
+  { v: "unique", l: "Une seule fois", d: "Paiement unique" },
+];
 
-function Champ({
-  label, hint, detecte, className = "", children,
-}: { label: string; hint?: React.ReactNode; detecte?: boolean; className?: string; children: React.ReactNode }) {
+const base =
+  "w-full rounded-xl border bg-surface px-3.5 py-3 text-[15px] outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-4 focus:ring-accent/15";
+
+function Etiquette({ texte, detecte, aide }: { texte: string; detecte?: boolean; aide?: string }) {
   return (
-    <label className={`block ${className}`}>
-      <span className="mb-1 flex items-center gap-2 text-sm font-medium">
-        {label}
-        {detecte && <span className="rounded bg-accent-soft px-1.5 py-0.5 text-xs font-normal text-accent">détecté</span>}
-      </span>
-      {children}
-      {hint && <span className="mt-1 block text-xs text-muted">{hint}</span>}
-    </label>
+    <span className="mb-1.5 flex items-center gap-2 text-sm font-medium">
+      {texte}
+      {detecte && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">détecté</span>}
+      {aide && <span className="font-normal text-muted">{aide}</span>}
+    </span>
+  );
+}
+
+function Section({ titre, description, children }: { titre: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section className="border-t border-line pt-6 first:border-0 first:pt-0">
+      <h3 className="font-display text-lg leading-tight">{titre}</h3>
+      {description && <p className="mt-0.5 text-sm text-muted">{description}</p>}
+      <div className="mt-4 space-y-4">{children}</div>
+    </section>
   );
 }
 
@@ -79,7 +90,7 @@ export default function ElementForm({
 
   const maj = (k: Champ, val: string | boolean) => setV((p) => ({ ...p, [k]: val }));
   const ia = (k: Champ) => detectes.has(k);
-  const cls = (k: Champ) => `${saisie} ${ia(k) ? "border-accent/40 bg-accent-soft/40" : "border-line"}`;
+  const cls = (k: Champ) => `${base} ${ia(k) ? "border-accent/50 bg-accent-soft/50" : "border-line"}`;
 
   async function lireFichier(file: File) {
     setErreur("");
@@ -161,12 +172,13 @@ export default function ElementForm({
   const preavis = Number(v.preavis_jours) || 0;
   const limite = /^\d{4}-\d{2}-\d{2}$/.test(v.date_echeance) ? dateLimite({ date_echeance: v.date_echeance, preavis_jours: preavis }) : null;
   const montant = Number(v.montant.replace(/\s/g, "").replace(",", "."));
-  const parAn = v.montant && Number.isFinite(montant) && v.periodicite !== "unique"
-    ? coutAnnuel({ montant, periodicite: v.periodicite as Periodicite })
-    : null;
+  const parAn =
+    v.montant && Number.isFinite(montant) && v.periodicite !== "unique"
+      ? coutAnnuel({ montant, periodicite: v.periodicite as Periodicite })
+      : null;
 
   return (
-    <form onSubmit={envoyer} className="space-y-5">
+    <form onSubmit={envoyer} className="space-y-6">
       {mode === "ajout" && (
         <div>
           {etat === "repos" || etat === "erreur" ? (
@@ -174,26 +186,33 @@ export default function ElementForm({
               onDragOver={(e) => { e.preventDefault(); setSurvol(true); }}
               onDragLeave={() => setSurvol(false)}
               onDrop={(e) => { e.preventDefault(); setSurvol(false); const f = e.dataTransfer.files?.[0]; if (f) lireFichier(f); }}
-              className={`flex cursor-pointer flex-col items-center gap-1 rounded-xl border-2 border-dashed px-4 py-7 text-center transition-colors ${
-                survol ? "border-accent bg-accent-soft" : "border-line hover:border-accent/60 hover:bg-accent-soft/40"
+              className={`group flex cursor-pointer items-center gap-4 rounded-2xl border-2 border-dashed px-5 py-5 transition-colors ${
+                survol ? "border-accent bg-accent-soft" : "border-line bg-paper/60 hover:border-accent/60 hover:bg-accent-soft/50"
               }`}
             >
-              <Icon name="upload" size={26} className="text-accent" />
-              <span className="mt-1 font-medium">Déposez votre contrat ou votre facture (PDF)</span>
-              <span className="text-sm text-muted">Les dates et le montant sont lus automatiquement. Vous vérifiez avant d'enregistrer.</span>
-              <span className="mt-2 rounded-lg border border-line px-3 py-1.5 text-sm font-medium">Choisir un fichier</span>
+              <span className="grid size-12 shrink-0 place-items-center rounded-full bg-accent-soft text-accent">
+                <Icon name="upload" size={22} />
+              </span>
+              <span className="min-w-0">
+                <span className="block font-medium">Déposez un PDF pour remplir automatiquement</span>
+                <span className="block text-sm text-muted">Contrat, assurance, facture… Vous vérifiez avant d'enregistrer.</span>
+              </span>
+              <span className="ml-auto hidden shrink-0 rounded-lg bg-surface px-3 py-2 text-sm font-medium ring-1 ring-line group-hover:ring-accent sm:block">Choisir un fichier</span>
               <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && lireFichier(e.target.files[0])} />
             </label>
           ) : etat === "analyse" ? (
-            <div className="flex items-center gap-3 rounded-xl bg-accent-soft px-4 py-5 text-accent" role="status">
-              <Icon name="spinner" className="spin" />
-              <span className="font-medium">Lecture du document en cours… (quelques secondes)</span>
+            <div className="flex items-center gap-3 rounded-2xl bg-accent-soft px-5 py-5 text-accent" role="status">
+              <Icon name="spinner" className="spin" size={22} />
+              <span className="font-medium">Lecture du document en cours… quelques secondes.</span>
             </div>
           ) : (
-            <div className="flex items-center gap-3 rounded-xl border border-line px-4 py-3">
-              <Icon name="file" className="shrink-0 text-accent" />
-              <span className="min-w-0 flex-1 truncate text-sm font-medium">{nomFichier}</span>
-              <label className="cursor-pointer text-sm text-accent underline-offset-2 hover:underline">
+            <div className="flex items-center gap-3 rounded-2xl bg-good-soft px-5 py-4">
+              <span className="grid size-9 shrink-0 place-items-center rounded-full bg-good text-white"><Icon name="check" size={18} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block truncate text-sm font-medium text-ink">{nomFichier}</span>
+                <span className="block text-sm text-good">{etat === "lu" ? "Document lu" : "Document enregistré"}</span>
+              </span>
+              <label className="shrink-0 cursor-pointer text-sm font-medium text-accent underline-offset-2 hover:underline">
                 Changer
                 <input type="file" accept="application/pdf" className="sr-only" onChange={(e) => e.target.files?.[0] && lireFichier(e.target.files[0])} />
               </label>
@@ -205,13 +224,13 @@ export default function ElementForm({
           )}
           {etat === "lu" && (
             <p className="mt-2 text-sm text-muted">
-              Les champs en bleu ont été détectés dans le document. <strong className="font-medium text-ink">Vérifiez-les</strong> avant d'enregistrer.
-              {message === "no-date" && <span className="mt-1 block text-soon">Aucune date d'échéance n'a été trouvée : indiquez-la ci-dessous.</span>}
+              Les champs en bleu ont été remplis d'après le document. <strong className="font-medium text-ink">Vérifiez-les</strong> avant d'enregistrer.
+              {message === "no-date" && <span className="mt-1 block font-medium text-soon">Aucune date d'échéance trouvée : indiquez-la ci-dessous.</span>}
             </p>
           )}
           {etat === "manuel" && (
             <p className="mt-2 text-sm text-muted">
-              Le document est bien enregistré, mais la lecture automatique n'a pas fonctionné. Remplissez les champs à la main.
+              Le document est enregistré, mais sa lecture automatique n'a pas fonctionné. Remplissez les champs à la main.
               {message && <span className="mt-1 block text-xs">{message}</span>}
             </p>
           )}
@@ -219,71 +238,147 @@ export default function ElementForm({
       )}
 
       {mode === "edition" && documentUrl && (
-        <a href={documentUrl} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-xl border border-line px-4 py-3 text-sm font-medium hover:bg-paper">
+        <a href={documentUrl} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-2xl bg-paper px-4 py-3 text-sm font-medium hover:bg-line/60">
           <Icon name="file" className="text-accent" /> Voir le document joint
         </a>
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
-        <Champ label="Nom" detecte={ia("nom")} className="sm:col-span-2">
-          <input className={cls("nom")} value={v.nom} onChange={(e) => maj("nom", e.target.value)} placeholder="Par exemple : Assurance locaux" required />
-        </Champ>
-        <Champ label="Fournisseur" detecte={ia("fournisseur")}>
+      <Section titre="De quoi s'agit-il ?">
+        <label className="block">
+          <Etiquette texte="Nom" detecte={ia("nom")} />
+          <input className={cls("nom")} value={v.nom} onChange={(e) => maj("nom", e.target.value)} placeholder="Par exemple : Assurance des locaux" required />
+        </label>
+        <label className="block">
+          <Etiquette texte="Fournisseur" detecte={ia("fournisseur")} aide="facultatif" />
           <input className={cls("fournisseur")} value={v.fournisseur} onChange={(e) => maj("fournisseur", e.target.value)} placeholder="Qui vous le fournit ?" />
-        </Champ>
-        <Champ label="Type" detecte={ia("type")}>
-          <select className={cls("type")} value={v.type} onChange={(e) => maj("type", e.target.value)}>
-            {TYPES.map((t) => <option key={t} value={t}>{TYPE_LABELS[t]}</option>)}
-          </select>
-        </Champ>
+        </label>
+        <div>
+          <Etiquette texte="Type" detecte={ia("type")} />
+          <div role="radiogroup" aria-label="Type" className="flex flex-wrap gap-2">
+            {TYPES.map((t: TypeElement) => {
+              const actif = v.type === t;
+              return (
+                <button
+                  key={t}
+                  type="button"
+                  role="radio"
+                  aria-checked={actif}
+                  onClick={() => maj("type", t)}
+                  className={`rounded-full px-3.5 py-2 text-sm font-medium transition-colors ${
+                    actif ? "bg-ink text-white" : "bg-paper text-ink hover:bg-line/70"
+                  }`}
+                >
+                  {TYPE_LABELS[t]}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      </Section>
 
-        <Champ label="Date de début" detecte={ia("date_debut")} hint="Facultatif.">
-          <input type="date" className={cls("date_debut")} value={v.date_debut} onChange={(e) => maj("date_debut", e.target.value)} />
-        </Champ>
-        <Champ label="Date d'échéance" detecte={ia("date_echeance")} hint="Fin du contrat ou prochain renouvellement.">
-          <input type="date" required className={cls("date_echeance")} value={v.date_echeance} onChange={(e) => maj("date_echeance", e.target.value)} />
-        </Champ>
-
-        <Champ label="Préavis (en jours)" detecte={ia("preavis_jours")} hint="Combien de jours avant l'échéance faut-il prévenir ? Mettez 0 s'il n'y en a pas.">
-          <input type="number" min={0} inputMode="numeric" className={cls("preavis_jours")} value={v.preavis_jours} onChange={(e) => maj("preavis_jours", e.target.value)} />
-        </Champ>
-        <div className="flex items-start sm:pt-6">
-          <p className={`w-full rounded-lg px-3 py-2.5 text-sm ${limite ? "bg-paper" : "bg-paper text-muted"}`} aria-live="polite">
-            {limite ? (
-              <>
-                <span className="block text-xs text-muted">Date limite pour agir</span>
-                <strong className="font-medium">{fmtDate(limite)}</strong>
-                <span className="block text-xs text-muted">{preavis > 0 ? `${preavis} jours avant l'échéance` : "C'est le jour de l'échéance"}</span>
-              </>
-            ) : "Indiquez une échéance pour voir la date limite."}
-          </p>
+      <Section titre="Quelles dates ?" description="Deadline vous prévient avant la date limite : l'échéance moins le préavis.">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <label className="block">
+            <Etiquette texte="Échéance" detecte={ia("date_echeance")} />
+            <input type="date" required className={cls("date_echeance")} value={v.date_echeance} onChange={(e) => maj("date_echeance", e.target.value)} />
+            <span className="mt-1.5 block text-xs text-muted">Fin du contrat ou prochain renouvellement.</span>
+          </label>
+          <label className="block">
+            <Etiquette texte="Début" detecte={ia("date_debut")} aide="facultatif" />
+            <input type="date" className={cls("date_debut")} value={v.date_debut} onChange={(e) => maj("date_debut", e.target.value)} />
+          </label>
         </div>
 
-        <Champ label="Montant (€)" detecte={ia("montant")} hint={parAn != null ? `Soit ${fmtEur(parAn)} par an.` : "Le prix d'une seule période."}>
-          <input inputMode="decimal" className={cls("montant")} value={v.montant} onChange={(e) => maj("montant", e.target.value)} placeholder="Par exemple : 59,90" />
-        </Champ>
-        <Champ label="Vous payez" detecte={ia("periodicite")} hint={`Le montant ci-contre est compté ${PERIODE_SUFFIXE[(v.periodicite as Periodicite)] ?? ""}.`}>
-          <select className={cls("periodicite")} value={v.periodicite} onChange={(e) => maj("periodicite", e.target.value)}>
-            {PERIODES.map((p) => <option key={p} value={p}>{PERIODE_LABELS[p]}</option>)}
-          </select>
-        </Champ>
+        <label className="block">
+          <Etiquette texte="Préavis" detecte={ia("preavis_jours")} />
+          <div className="relative sm:max-w-[14rem]">
+            <input type="number" min={0} inputMode="numeric" className={`${cls("preavis_jours")} pr-16`} value={v.preavis_jours} onChange={(e) => maj("preavis_jours", e.target.value)} />
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted">jours</span>
+          </div>
+          <span className="mt-1.5 block text-xs text-muted">Combien de temps avant l'échéance faut-il prévenir ? Laissez 0 s'il n'y en a pas.</span>
+        </label>
 
-        <label className={`flex cursor-pointer items-start gap-3 rounded-lg border px-3 py-3 sm:col-span-2 ${ia("tacite") ? "border-accent/40 bg-accent-soft/40" : "border-line"}`}>
-          <input type="checkbox" className="mt-1 size-4 accent-accent" checked={v.tacite} onChange={(e) => maj("tacite", e.target.checked)} />
-          <span>
+        <div aria-live="polite" className={`flex items-center gap-3 rounded-xl px-4 py-3.5 ${limite ? "bg-accent-soft text-ink" : "bg-paper text-muted"}`}>
+          <Icon name="calendar" className={limite ? "text-accent" : ""} />
+          {limite ? (
+            <p className="text-sm">
+              Vous devrez agir avant le <strong className="font-semibold">{fmtDate(limite)}</strong>
+              <span className="text-muted">{preavis > 0 ? ` (${preavis} jours avant l'échéance)` : " (jour de l'échéance)"}</span>.
+            </p>
+          ) : (
+            <p className="text-sm">Indiquez une échéance pour voir la date limite.</p>
+          )}
+        </div>
+      </Section>
+
+      <Section titre="Combien ça coûte ?">
+        <label className="block">
+          <Etiquette texte="Montant" detecte={ia("montant")} aide="le prix d'une seule période" />
+          <div className="relative sm:max-w-[14rem]">
+            <input inputMode="decimal" className={`${cls("montant")} pr-10`} value={v.montant} onChange={(e) => maj("montant", e.target.value)} placeholder="59,90" />
+            <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted">€</span>
+          </div>
+        </label>
+        <div>
+          <Etiquette texte="Vous payez" detecte={ia("periodicite")} />
+          <div role="radiogroup" aria-label="Fréquence de paiement" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            {FREQUENCES.map((f) => {
+              const actif = v.periodicite === f.v;
+              return (
+                <button
+                  key={f.v}
+                  type="button"
+                  role="radio"
+                  aria-checked={actif}
+                  onClick={() => maj("periodicite", f.v)}
+                  className={`rounded-xl border px-3 py-2.5 text-left transition-colors ${
+                    actif ? "border-accent bg-accent-soft ring-1 ring-accent" : "border-line bg-surface hover:border-accent/50"
+                  }`}
+                >
+                  <span className={`block text-sm font-semibold ${actif ? "text-accent" : ""}`}>{f.l}</span>
+                  <span className="block text-xs text-muted">{f.d}</span>
+                </button>
+              );
+            })}
+          </div>
+          {parAn != null && (
+            <p className="mt-2.5 text-sm text-muted">
+              Cela représente <strong className="font-semibold text-ink">{fmtEur(parAn)} par an</strong>.
+            </p>
+          )}
+        </div>
+      </Section>
+
+      <Section titre="Renouvellement">
+        <div className={`flex items-center gap-4 rounded-xl border px-4 py-3.5 ${ia("tacite") ? "border-accent/50 bg-accent-soft/50" : "border-line"}`}>
+          <span className="min-w-0 flex-1">
             <span className="block text-sm font-medium">Reconduction tacite</span>
             <span className="block text-xs text-muted">Se renouvelle tout seul si vous ne le résiliez pas à temps.</span>
           </span>
-        </label>
-      </div>
+          <button
+            type="button"
+            role="switch"
+            aria-checked={v.tacite}
+            aria-label="Reconduction tacite"
+            onClick={() => maj("tacite", !v.tacite)}
+            className={`relative h-7 w-12 shrink-0 rounded-full transition-colors ${v.tacite ? "bg-accent" : "bg-line"}`}
+          >
+            <span className={`absolute left-0.5 top-0.5 size-6 rounded-full bg-white shadow transition-transform ${v.tacite ? "translate-x-5" : ""}`} />
+          </button>
+        </div>
+      </Section>
 
-      {erreur && <p className="flex gap-2 rounded-lg bg-late-soft px-3 py-2.5 text-sm text-late" role="alert"><Icon name="alert" size={16} className="mt-0.5 shrink-0" />{erreur}</p>}
+      {erreur && (
+        <p className="flex gap-2 rounded-xl bg-late-soft px-4 py-3 text-sm text-late" role="alert">
+          <Icon name="alert" size={16} className="mt-0.5 shrink-0" />{erreur}
+        </p>
+      )}
 
-      <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
-        <button type="button" onClick={onClose} className="rounded-lg border border-line px-4 py-2.5 text-sm font-medium hover:bg-paper">Annuler</button>
+      <div className="sticky bottom-0 -mx-5 -mb-5 flex flex-col-reverse gap-2 border-t border-line bg-surface px-5 py-4 sm:-mx-6 sm:-mb-6 sm:flex-row sm:justify-end sm:px-6">
+        <button type="button" onClick={onClose} className="rounded-xl border border-line px-5 py-2.5 text-sm font-medium hover:bg-paper">Annuler</button>
         <button
           disabled={envoi || etat === "analyse"}
-          className="rounded-lg bg-ink px-5 py-2.5 text-sm font-semibold text-white hover:bg-ink/90 disabled:opacity-50"
+          className="rounded-xl bg-ink px-6 py-2.5 text-sm font-semibold text-white hover:bg-ink/90 disabled:opacity-50"
         >
           {envoi ? "Enregistrement…" : mode === "edition" ? "Enregistrer les modifications" : "Ajouter l'échéance"}
         </button>

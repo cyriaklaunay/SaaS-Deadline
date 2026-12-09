@@ -95,12 +95,6 @@ export default function Dashboard({
         <div className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-3 sm:px-6">
           <Logo className="text-ink" />
           <div className="ml-auto flex items-center gap-2">
-            <button
-              onClick={() => setOuvert({ k: "ajout" })}
-              className="inline-flex items-center gap-2 rounded-lg bg-ink px-3.5 py-2.5 text-sm font-semibold text-white hover:bg-ink/90"
-            >
-              <Icon name="plus" size={16} /> <span className="hidden sm:inline">Ajouter une échéance</span><span className="sm:hidden">Ajouter</span>
-            </button>
             <MenuCompte email={email} />
           </div>
         </div>
@@ -124,7 +118,8 @@ export default function Dashboard({
             <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_300px]">
               <section aria-label="Vos échéances">
                 <div className="mb-5 flex flex-col gap-3">
-                  <label className="relative block sm:max-w-sm">
+                  <div className="flex items-center gap-3">
+                  <label className="relative block min-w-0 flex-1 sm:max-w-sm">
                     <span className="sr-only">Rechercher une échéance</span>
                     <Icon name="search" size={16} className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted" />
                     <input
@@ -134,6 +129,13 @@ export default function Dashboard({
                       className="w-full rounded-lg border border-line bg-surface py-2.5 pl-9 pr-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                     />
                   </label>
+                  <button
+                    onClick={() => setOuvert({ k: "ajout" })}
+                    className="ml-auto hidden items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-ink/90 sm:inline-flex"
+                  >
+                    <Icon name="plus" size={16} /> Ajouter une échéance
+                  </button>
+                  </div>
                   {typesPresents.length > 1 && (
                     <div className="flex flex-wrap gap-1.5" role="group" aria-label="Filtrer par type">
                       {["tous", ...typesPresents].map((t) => (
@@ -256,6 +258,15 @@ export default function Dashboard({
           </>
         )}
       </main>
+
+      {elements.length > 0 && !ouvert && (
+        <button
+          onClick={() => setOuvert({ k: "ajout" })}
+          className="fixed bottom-5 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3.5 text-sm font-semibold text-white shadow-xl sm:hidden"
+        >
+          <Icon name="plus" size={18} /> Ajouter
+        </button>
+      )}
 
       {ouvert?.k === "ajout" && (
         <Modal title="Ajouter une échéance" onClose={fermer} wide>
