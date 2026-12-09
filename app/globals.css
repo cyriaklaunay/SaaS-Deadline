@@ -1,2 +1,58 @@
 @import "tailwindcss";
-body { @apply bg-slate-50 text-slate-900 antialiased; }
+
+@theme {
+  --color-paper: #edf0f5;
+  --color-surface: #ffffff;
+  --color-ink: #101b33;
+  --color-muted: #5b677f;
+  --color-line: #d9dfe9;
+  --color-accent: #2742e0;
+  --color-accent-soft: #e7ebfd;
+
+  --color-late: #b42318;
+  --color-late-soft: #fdecea;
+  --color-soon: #b54708;
+  --color-soon-soft: #feeed9;
+  --color-near: #8a6a00;
+  --color-near-soft: #fbf3d5;
+  --color-good: #1b6b52;
+  --color-good-soft: #e1f3ea;
+
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+}
+
+html {
+  background: var(--color-paper);
+}
+
+body {
+  background: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+}
+
+:focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}
+
+/* Une fenêtre s'ouvre : elle apparaît en réponse au clic, pas en décoration. */
+@keyframes modal-in {
+  from { opacity: 0; transform: translateY(10px) scale(0.985); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.modal-in { animation: modal-in 0.18s ease-out; }
+.fade-in { animation: fade-in 0.15s ease-out; }
+
+@keyframes spin { to { transform: rotate(360deg); } }
+.spin { animation: spin 0.9s linear infinite; }
+
+@media (prefers-reduced-motion: reduce) {
+  .modal-in, .fade-in, .spin { animation: none; }
+}
