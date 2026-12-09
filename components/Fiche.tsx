@@ -4,11 +4,12 @@ import {
   joursRestants, libellePreavis, statut, variation, type Historique, type Item,
 } from "@/lib/types";
 import { Icon } from "./icons";
+import { Infobulle } from "./menus";
 
-function Info({ label, children }: { label: string; children: React.ReactNode }) {
+function Info({ label, aide, children }: { label: string; aide?: string; children: React.ReactNode }) {
   return (
     <div>
-      <dt className="text-sm text-muted">{label}</dt>
+      <dt className="flex items-center gap-1 text-sm text-muted">{label}{aide && <Infobulle texte={aide} />}</dt>
       <dd className="mt-0.5 font-medium">{children}</dd>
     </div>
   );
@@ -34,10 +35,10 @@ export default function Fiche({
       <div className={`rounded-xl px-4 py-3.5 ${limite ? "bg-accent-soft" : "bg-paper text-muted"}`}>
         {limite ? (
           <p className="text-sm">
-            <strong className="font-semibold">Date limite d'action : {fmtDate(limite)}</strong>
+            <strong className="font-semibold">Date limite d'action : {fmtDate(limite)}</strong> <Infobulle texte="Dernier jour pour résilier ou renégocier : date d'expiration moins préavis." />
             {s && <span className="text-muted"> ({s.label.toLowerCase()})</span>}
             <span className="mt-0.5 block text-muted">
-              C'est le dernier jour pour résilier ou renégocier avant l'expiration du {fmtDate(e.date_echeance!)}.
+              Dernier jour pour agir avant l'expiration du {fmtDate(e.date_echeance!)}.
             </span>
           </p>
         ) : (
@@ -46,14 +47,13 @@ export default function Fiche({
       </div>
 
       <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
-        <Info label="Expiration">{e.date_echeance ? fmtDate(e.date_echeance) : "Non renseignée"}</Info>
-        <Info label="Préavis">{libellePreavis(e.preavis_valeur, e.preavis_unite)}</Info>
-        <Info label="Début">{e.date_debut ? fmtDate(e.date_debut) : "Non renseigné"}</Info>
-        <Info label="Reconduction tacite">{e.tacite_reconduction ? "Oui, se renouvelle seul" : "Non"}</Info>
-        <Info label="Montant HT">
-          {e.montant != null ? `${fmtEur(e.montant)} (${PERIODE_LABELS[e.periodicite].toLowerCase()})` : "Non renseigné"}
-        </Info>
-        <Info label="Coût annuel">
+        <Info label="Date d'expiration">{e.date_echeance ? fmtDate(e.date_echeance) : "Non renseignée"}</Info>
+        <Info label="Préavis" aide="Délai à respecter avant l'expiration pour résilier ou renégocier.">{libellePreavis(e.preavis_valeur, e.preavis_unite)}</Info>
+        <Info label="Date de début">{e.date_debut ? fmtDate(e.date_debut) : "Non renseignée"}</Info>
+        <Info label="Reconduction tacite" aide="Le contrat se renouvelle automatiquement si vous ne le résiliez pas à temps.">{e.tacite_reconduction ? "Oui, se renouvelle seul" : "Non"}</Info>
+        <Info label="Montant par période (HT)">{e.montant != null ? fmtEur(e.montant) : "Non renseigné"}</Info>
+        <Info label="Fréquence">{PERIODE_LABELS[e.periodicite]}</Info>
+        <Info label="Coût annuel estimé">
           {annuel > 0 ? `${fmtEur(annuel)} ${PERIODE_SUFFIXE.annuel}` : e.montant != null ? "Paiement unique, non récurrent" : "—"}
         </Info>
       </dl>

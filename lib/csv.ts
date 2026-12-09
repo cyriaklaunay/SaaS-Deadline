@@ -29,8 +29,8 @@ export type ResultatImport = {
 export const MAX_LIGNES_IMPORT = 500;
 
 export const ENTETES = [
-  "Nom", "Fournisseur", "Type", "Statut", "Début", "Échéance", "Date limite",
-  "Préavis", "Reconduction tacite", "Montant", "Fréquence", "Coût annuel", "Notes",
+  "Nom", "Fournisseur", "Type", "Statut", "Date de début", "Date d'expiration", "Date limite d'action",
+  "Préavis", "Reconduction tacite", "Montant par période", "Fréquence", "Coût annuel estimé", "Notes",
 ] as const;
 
 const sansAccent = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -76,7 +76,7 @@ const COLONNES: Record<string, string[]> = {
   echeance: ["echeance", "date echeance", "date d echeance", "date de fin", "fin", "expiration", "date d expiration"],
   preavis: ["preavis", "delai de preavis"],
   tacite: ["reconduction tacite", "tacite reconduction", "reconduction", "tacite"],
-  montant: ["montant", "prix", "montant ht", "cout"],
+  montant: ["montant", "prix", "montant ht", "montant par periode", "cout"],
   frequence: ["frequence", "periodicite", "paiement"],
   notes: ["notes", "note", "commentaire", "commentaires", "remarques"],
 };
@@ -249,6 +249,14 @@ export function construireCsv(elements: Element[]) {
   return "﻿" + lignes.join("\r\n") + "\r\n";
 }
 
-export const MODELE_CSV = "﻿" + ENTETES.join(";") + "\r\n";
+export const MODELE_CSV = "\uFEFF" + ENTETES.join(";") + "\r\n";
+
+/** Exemple rempli (données fictives, à supprimer) : montre le format attendu pour chaque colonne. */
+export const EXEMPLE_CSV =
+  MODELE_CSV +
+  [
+    ["Exemple : assurance des locaux (à supprimer)", "Assureur Exemple", "Assurance", "En cours", "01/01/2026", "01/01/2027", "", "2 mois", "Oui", "1200", "Chaque année", "", "Ligne d'exemple"],
+    ["Exemple : licence sans échéance (à supprimer)", "Éditeur Exemple", "Licence", "En cours", "", "", "", "", "Non", "850", "Paiement unique", "", ""],
+  ].map((l) => l.join(";")).join("\r\n") + "\r\n";
 
 export { UNITES };

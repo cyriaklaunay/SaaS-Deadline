@@ -144,13 +144,17 @@ export default function Parametres({
           <a href="/api/export?modele=1" download className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2.5 text-sm font-medium hover:bg-paper">
             <Icon name="download" size={16} /> Modèle d'import vide
           </a>
+          <a href="/api/export?exemple=1" download className="inline-flex items-center gap-2 rounded-xl border border-line px-4 py-2.5 text-sm font-medium hover:bg-paper">
+            <Icon name="download" size={16} /> Exemple rempli
+          </a>
         </div>
 
         <div className="mt-5 rounded-2xl border-2 border-dashed border-line p-4">
           <p className="text-sm font-medium">Importer un tableau</p>
           <p className="mt-0.5 text-sm text-muted">
-            Depuis Excel : Fichier, Enregistrer sous, CSV. La première ligne contient les titres : <em>Nom</em> (obligatoire), Fournisseur, Type, Échéance, Préavis, Montant, Fréquence, Reconduction tacite, Notes.
-            Dates au format JJ/MM/AAAA. Les doublons sont ignorés.
+            Depuis Excel : Fichier, Enregistrer sous, CSV. La première ligne contient les titres de colonnes.
+            <strong className="font-medium text-ink"> Seul le nom est obligatoire</strong> ; sans date d'expiration, la ligne va dans « Sans échéance ».
+            Dates au format JJ/MM/AAAA, préavis comme « 30 jours » ou « 2 mois ». Les doublons sont ignorés. Téléchargez l'exemple rempli pour voir le format.
           </p>
           <label className="mt-3 inline-flex cursor-pointer items-center gap-2 rounded-xl bg-paper px-4 py-2.5 text-sm font-medium hover:bg-line/60">
             <Icon name="upload" size={16} /> Choisir un fichier CSV

@@ -12,7 +12,7 @@ import ElementForm from "./ElementForm";
 import Fiche from "./Fiche";
 import Parametres from "./Parametres";
 import { FormRenouvellement, FormSuppression } from "./Dialogues";
-import { MenuCompte, MenuLigne, MenuTraiter, type ActionTraiter } from "./menus";
+import { Infobulle, MenuCompte, MenuLigne, MenuTraiter, type ActionTraiter } from "./menus";
 
 type Ouvert =
   | null
@@ -79,12 +79,13 @@ export default function Dashboard({
   };
   const VUES: { v: Vue; l: string }[] = [
     { v: "tous", l: "En cours" },
-    { v: "traiter", l: "À traiter" },
     { v: "negociation", l: "En négociation" },
+    { v: "archives", l: "Résiliés et archivés" },
+    { v: "traiter", l: "À traiter sous 30 jours" },
     { v: "tacite", l: "Reconduction tacite" },
     { v: "sans", l: "Sans échéance" },
-    { v: "archives", l: "Résiliés et archivés" },
   ];
+  const estStatut = (v: Vue) => v === "tous" || v === "negociation" || v === "archives";
 
   const typesPresents = useMemo(() => TYPES.filter((t) => elements.some((e) => e.type === t)), [elements]);
 
@@ -181,7 +182,7 @@ export default function Dashboard({
               />
               <Indicateur
                 label="Dépenses annuelles" valeur={total > 0 ? fmtEur(total) : "—"}
-                detail={total > 0 ? `récurrentes, soit ${fmtEur(total / 12)} par mois` : "ajoutez des montants"}
+                detail={total > 0 ? `récurrentes, ${fmtEur(total / 12)} par mois` : "ajoutez des montants"}
               />
               <Indicateur
                 label="Reconductions tacites" valeur={String(tacites.length)}
@@ -211,8 +212,9 @@ export default function Dashboard({
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap gap-1.5" role="group" aria-label="Afficher">
-                    {VUES.filter((x) => x.v === "tous" || x.v === "traiter" || compte[x.v] > 0 || vue === x.v).map((x) => (
+                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Afficher">
+                    <span className="mr-1 text-sm text-muted">Statut</span>
+                    {VUES.filter((x) => estStatut(x.v) && (x.v === "tous" || compte[x.v] > 0 || vue === x.v)).map((x) => (
                       <button
                         key={x.v}
                         onClick={() => setVue(x.v)}
@@ -222,6 +224,19 @@ export default function Dashboard({
                         }`}
                       >
                         {x.l} <span className={vue === x.v ? "text-white/70" : "text-muted/70"}>{compte[x.v]}</span>
+                      </button>
+                    ))}
+                    <span className="ml-3 mr-1 text-sm text-muted">Filtrer</span>
+                    {VUES.filter((x) => !estStatut(x.v) && (x.v === "traiter" || compte[x.v] > 0 || vue === x.v)).map((x) => (
+                      <button
+                        key={x.v}
+                        onClick={() => setVue(vue === x.v ? "tous" : x.v)}
+                        aria-pressed={vue === x.v}
+                        className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
+                          vue === x.v ? "bg-accent text-white" : "bg-accent-soft/60 text-ink hover:bg-accent-soft"
+                        }`}
+                      >
+                        {x.l} <span className={vue === x.v ? "text-white/70" : "text-muted"}>{compte[x.v]}</span>
                       </button>
                     ))}
                   </div>
@@ -258,9 +273,10 @@ export default function Dashboard({
                         <h2 className="mb-2 flex items-baseline gap-2 text-sm font-semibold">
                           {g.titre}
                           <span className="font-normal text-muted">{g.items.length}</span>
+                          {g.titre === "Sans échéance" && <Infobulle texte="Documents sans date d'expiration : conservés, mais aucun rappel n'est envoyé." />}
                         </h2>
                         {g.titre === "Sans échéance" && (
-                          <p className="mb-2 text-sm text-muted">Pas de date : aucun rappel. Ajoutez une échéance avec « Modifier » pour être prévenu.</p>
+                          <p className="mb-2 text-sm text-muted">Pas de date : aucun rappel. Ajoutez une date d'expiration avec « Modifier » pour être prévenu.</p>
                         )}
                         <ul className="divide-y divide-line rounded-2xl bg-surface ring-1 ring-line">
                           {g.items.map((l) => (
@@ -282,25 +298,23 @@ export default function Dashboard({
 
               <aside className="space-y-7 lg:sticky lg:top-20 lg:self-start lg:border-l lg:border-line lg:pl-8">
                 <section>
-                  <h2 className="text-sm font-semibold">Dépenses récurrentes</h2>
+                  <h2 className="text-sm font-semibold">Dépenses par fournisseur</h2>
                   {total > 0 ? (
-                    <>
-                      <p className="mt-2 font-display text-3xl tabular-nums">{fmtEur(total)}</p>
-                      <p className="text-sm text-muted">par an, soit {fmtEur(total / 12)} par mois</p>
-                      <ul className="mt-4 space-y-3">
-                        {parFournisseur.slice(0, 6).map(([nom, val]) => (
-                          <li key={nom}>
-                            <div className="flex justify-between gap-3 text-sm">
-                              <span className="truncate">{nom}</span>
-                              <span className="shrink-0 tabular-nums text-muted">{fmtEur(val)}</span>
-                            </div>
-                            <div className="mt-1 h-1.5 rounded-full bg-line">
-                              <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(6, (val / maxFournisseur) * 100)}%` }} />
-                            </div>
-                          </li>
-                        ))}
-                      </ul>
-                    </>
+                    <ul className="mt-3 space-y-3">
+                      {parFournisseur.slice(0, 6).map(([nom, val]) => (
+                        <li key={nom}>
+                          <div className="flex justify-between gap-3 text-sm">
+                            <span className="truncate">{nom}</span>
+                            <span className="shrink-0 tabular-nums text-muted">
+                              {fmtEur(val)} <span className="text-xs">({Math.round((val / total) * 100)} %)</span>
+                            </span>
+                          </div>
+                          <div className="mt-1 h-1.5 rounded-full bg-line">
+                            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(4, (val / maxFournisseur) * 100)}%` }} />
+                          </div>
+                        </li>
+                      ))}
+                    </ul>
                   ) : (
                     <p className="mt-2 text-sm text-muted">Ajoutez un montant à vos abonnements et contrats pour voir ce qu'ils coûtent par an.</p>
                   )}
@@ -457,7 +471,7 @@ function Rangee({
         <button
           onClick={onVoir}
           aria-label={`Voir la fiche : ${e.nom}`}
-          title={limite ? `Date limite : ${fmtDate(limite)}` : "Pas de date limite"}
+          title={limite ? `Date limite d'action : ${fmtDate(limite)}` : "Pas de date limite d'action"}
           className="w-20 shrink-0 rounded-lg py-1 text-center hover:bg-paper"
         >
           {d ? (
@@ -497,9 +511,9 @@ function Rangee({
           </p>
           <p className="text-sm text-muted">
             {e.date_echeance ? (
-              <>Expire le {fmtDate(e.date_echeance, "court")} · {libellePreavis(e.preavis_valeur, e.preavis_unite).replace("Pas de préavis", "sans préavis").replace(/^(\d)/, "préavis $1")}</>
+              <>Expiration le {fmtDate(e.date_echeance, "court")} · {libellePreavis(e.preavis_valeur, e.preavis_unite).replace("Pas de préavis", "sans préavis").replace(/^(\d)/, "préavis $1")}</>
             ) : (
-              "Aucune date d'expiration"
+              "Pas de date d'expiration"
             )}
           </p>
         </div>

@@ -6,6 +6,7 @@ import {
   type Element, type Periodicite, type TypeElement, type UnitePreavis,
 } from "@/lib/types";
 import { Icon } from "./icons";
+import { Infobulle } from "./menus";
 
 type V = {
   nom: string; fournisseur: string; type: string; periodicite: string;
@@ -43,10 +44,11 @@ const FREQUENCES: { v: Periodicite; l: string; d: string }[] = [
 const base =
   "w-full rounded-xl border bg-surface px-3.5 py-3 text-[15px] outline-none transition-colors placeholder:text-muted/70 focus:border-accent focus:ring-4 focus:ring-accent/15";
 
-function Etiquette({ texte, detecte, douteux, aide }: { texte: string; detecte?: boolean; douteux?: boolean; aide?: string }) {
+function Etiquette({ texte, detecte, douteux, aide, info }: { texte: string; detecte?: boolean; douteux?: boolean; aide?: string; info?: string }) {
   return (
     <span className="mb-1.5 flex items-center gap-2 text-sm font-medium">
       {texte}
+      {info && <Infobulle texte={info} />}
       {detecte && <span className="rounded-full bg-accent-soft px-2 py-0.5 text-xs font-medium text-accent">détecté</span>}
       {douteux && <span className="rounded-full bg-near-soft px-2 py-0.5 text-xs font-medium text-near">à vérifier</span>}
       {aide && <span className="font-normal text-muted">{aide}</span>}
@@ -328,21 +330,21 @@ export default function ElementForm({
         </div>
       </Section>
 
-      <Section titre="Quelles dates ?" description="Deadline vous prévient avant la date limite : l'échéance moins le préavis.">
+      <Section titre="Quelles dates ?" description="Deadline vous prévient avant la date limite d'action : la date d'expiration moins le préavis.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
-            <Etiquette texte="Échéance" detecte={ia("date_echeance")} douteux={dout("date_echeance")} aide="facultatif" />
+            <Etiquette texte="Date d'expiration" detecte={ia("date_echeance")} douteux={dout("date_echeance")} aide="facultatif" info="Fin du contrat ou prochain renouvellement. Sans date, l'échéance est classée dans « Sans échéance » et aucun rappel n'est envoyé." />
             <input type="date" className={cls("date_echeance")} value={v.date_echeance} onChange={(e) => maj("date_echeance", e.target.value)} />
-            <span className="mt-1.5 block text-xs text-muted">Fin du contrat ou prochain renouvellement. Laissez vide s'il n'y en a pas.</span>
+            <span className="mt-1.5 block text-xs text-muted">Laissez vide s'il n'y en a pas.</span>
           </label>
           <label className="block">
-            <Etiquette texte="Début" detecte={ia("date_debut")} douteux={dout("date_debut")} aide="facultatif" />
+            <Etiquette texte="Date de début" detecte={ia("date_debut")} douteux={dout("date_debut")} aide="facultatif" />
             <input type="date" className={cls("date_debut")} value={v.date_debut} onChange={(e) => maj("date_debut", e.target.value)} />
           </label>
         </div>
 
         <div>
-          <Etiquette texte="Préavis" detecte={ia("preavis_valeur")} douteux={dout("preavis_valeur")} />
+          <Etiquette texte="Préavis" detecte={ia("preavis_valeur")} douteux={dout("preavis_valeur")} info="Délai à respecter avant l'expiration pour résilier ou renégocier. La date limite d'action = expiration moins préavis." />
           <div className="flex flex-wrap items-center gap-3">
             <input
               type="number" min={0} inputMode="numeric" aria-label="Durée du préavis"
@@ -371,7 +373,7 @@ export default function ElementForm({
           <Icon name="calendar" className={limite ? "text-accent" : ""} />
           {limite ? (
             <p className="text-sm">
-              Vous devrez agir avant le <strong className="font-semibold">{fmtDate(limite)}</strong>
+              Date limite d'action : <strong className="font-semibold">{fmtDate(limite)}</strong>
               <span className="text-muted"> ({preavis > 0 ? `${libellePreavis(preavis, v.preavis_unite)} avant l'échéance` : "jour de l'échéance"})</span>.
             </p>
           ) : (
@@ -382,14 +384,14 @@ export default function ElementForm({
 
       <Section titre="Combien ça coûte ?">
         <label className="block">
-          <Etiquette texte="Montant" detecte={ia("montant")} douteux={dout("montant")} aide="HT, pour une seule période" />
+          <Etiquette texte="Montant par période" detecte={ia("montant")} douteux={dout("montant")} aide="HT" />
           <div className="relative sm:max-w-[14rem]">
             <input inputMode="decimal" className={`${cls("montant")} pr-10`} value={v.montant} onChange={(e) => maj("montant", e.target.value)} placeholder="59,90" />
             <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-sm text-muted">€</span>
           </div>
         </label>
         <div>
-          <Etiquette texte="Vous payez" detecte={ia("periodicite")} douteux={dout("periodicite")} />
+          <Etiquette texte="Fréquence" detecte={ia("periodicite")} douteux={dout("periodicite")} />
           <div role="radiogroup" aria-label="Fréquence de paiement" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {FREQUENCES.map((f) => {
               const actif = v.periodicite === f.v;
@@ -421,7 +423,7 @@ export default function ElementForm({
       <Section titre="Renouvellement">
         <div className={`flex items-center gap-4 rounded-xl border px-4 py-3.5 ${dout("tacite") ? "border-near/60 bg-near-soft/60" : ia("tacite") ? "border-accent/50 bg-accent-soft/50" : "border-line"}`}>
           <span className="min-w-0 flex-1">
-            <span className="block text-sm font-medium">Reconduction tacite</span>
+            <span className="flex items-center gap-1 text-sm font-medium">Reconduction tacite <Infobulle texte="Le contrat se renouvelle automatiquement si vous ne le résiliez pas avant la date limite d'action." /></span>
             <span className="block text-xs text-muted">Se renouvelle tout seul si vous ne le résiliez pas à temps.</span>
           </span>
           <button
