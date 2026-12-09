@@ -1,67 +1,75 @@
 import { createClient } from "@supabase/supabase-js";
 import { Resend } from "resend";
 import { NextResponse } from "next/server";
-import { dateLimite, joursRestants, type Element } from "@/lib/types";
+import { PALIERS_PAR_DEFAUT, choisirPalier, dateLimite, estActif, joursRestants, type Element } from "@/lib/types";
+import { construireEmail } from "@/lib/mail";
 
-// Paliers de rappel, en jours avant la date limite d'action (échéance − préavis).
-const PALIERS = [90, 30, 7, 0];
+type Ligne = Element & { user_id: string };
 
 export async function GET(req: Request) {
   if (req.headers.get("authorization") !== `Bearer ${process.env.CRON_SECRET}`)
     return NextResponse.json({ error: "Non autorisé" }, { status: 401 });
+  if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM)
+    return NextResponse.json({ error: "RESEND_API_KEY ou MAIL_FROM manquant" }, { status: 500 });
 
   const admin = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!);
   const resend = new Resend(process.env.RESEND_API_KEY);
 
-  const { data: elements } = await admin.from("elements").select("*");
-  const parUtilisateur = new Map<string, { e: Element; palier: number; jours: number }[]>();
+  // Uniquement les échéances suivies (en cours / en négociation) et datées.
+  const { data: elements } = await admin
+    .from("elements").select("*").in("statut", ["actif", "negociation"]).not("date_echeance", "is", null);
+  const { data: reglages } = await admin.from("reglages").select("user_id, rappels_actifs, paliers");
+  const { data: dejaEnvoyes } = await admin.from("rappels_envoyes").select("element_id, echeance, palier");
 
-  for (const row of (elements ?? []) as (Element & { user_id: string })[]) {
-    const jours = joursRestants(dateLimite(row));
-    // Le palier le plus proche déjà franchi (ex. 25 jours restants → palier 30)
-    const palier = PALIERS.filter((p) => jours <= p).sort((a, b) => a - b)[0];
-    if (palier === undefined || jours < -7) continue;
+  const reglageDe = new Map((reglages ?? []).map((r) => [r.user_id as string, r]));
+  const envoye = new Set((dejaEnvoyes ?? []).map((r) => `${r.element_id}|${r.echeance}|${r.palier}`));
 
-    const { data: deja } = await admin
-      .from("rappels_envoyes").select("palier")
-      .eq("element_id", row.id).eq("echeance", row.date_echeance).eq("palier", palier).maybeSingle();
-    if (deja) continue;
+  const parUtilisateur = new Map<string, { e: Ligne; limite: string; palier: number; jours: number }[]>();
+
+  for (const row of (elements ?? []) as Ligne[]) {
+    if (!estActif(row)) continue;
+    const reglage = reglageDe.get(row.user_id);
+    if (reglage && !reglage.rappels_actifs) continue;
+    const limite = dateLimite(row);
+    if (!limite) continue;
+
+    const jours = joursRestants(limite);
+    const palier = choisirPalier(jours, reglage?.paliers?.length ? reglage.paliers : PALIERS_PAR_DEFAUT);
+    if (palier === undefined) continue;
+    // Une seule notification par échéance, par date et par palier.
+    if (envoye.has(`${row.id}|${row.date_echeance}|${palier}`)) continue;
 
     const liste = parUtilisateur.get(row.user_id) ?? [];
-    liste.push({ e: row, palier, jours });
+    liste.push({ e: row, limite, palier, jours });
     parUtilisateur.set(row.user_id, liste);
   }
 
   let envoyes = 0;
+  const erreurs: string[] = [];
   for (const [userId, items] of parUtilisateur) {
     const { data: u } = await admin.auth.admin.getUserById(userId);
     const email = u.user?.email;
     if (!email) continue;
 
-    const lignes = items
-      .sort((a, b) => a.jours - b.jours)
-      .map(({ e, jours }) =>
-        `<li><b>${esc(e.nom)}</b>${e.fournisseur ? ` (${esc(e.fournisseur)})` : ""} — ` +
-        (jours < 0 ? "date limite dépassée" : jours === 0 ? "date limite aujourd'hui" : `date limite dans ${jours} jour${jours > 1 ? "s" : ""}`) +
-        ` (${new Date(dateLimite(e) + "T00:00:00Z").toLocaleDateString("fr-FR", { timeZone: "UTC" })})${e.tacite_reconduction ? " — reconduction tacite" : ""}</li>`
-      ).join("");
-
+    items.sort((a, b) => a.jours - b.jours);
     const { error } = await resend.emails.send({
-      from: process.env.MAIL_FROM!,
+      from: process.env.MAIL_FROM,
       to: email,
       subject: `Deadline : ${items.length} échéance${items.length > 1 ? "s" : ""} à traiter`,
-      html: `<p>Bonjour,</p><p>Voici les échéances qui approchent :</p><ul>${lignes}</ul>` +
-        `<p><a href="${process.env.NEXT_PUBLIC_APP_URL}">Ouvrir Deadline</a></p>`,
+      html: construireEmail({
+        titre: "Des échéances approchent",
+        intro: "Voici ce qui demande votre attention. La date limite est le dernier jour pour résilier ou renégocier.",
+        items,
+        appUrl: process.env.NEXT_PUBLIC_APP_URL,
+      }),
     });
-    if (error) continue;
+    if (error) { erreurs.push(error.message); continue; }
 
     await admin.from("rappels_envoyes").upsert(
-      items.map(({ e, palier }) => ({ element_id: e.id, echeance: e.date_echeance, palier }))
+      items.map(({ e, palier }) => ({ element_id: e.id, echeance: e.date_echeance!, palier }))
     );
     envoyes++;
   }
 
-  return NextResponse.json({ utilisateurs_notifies: envoyes });
+  return NextResponse.json({ utilisateurs_notifies: envoyes, erreurs });
 }
-
-const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);

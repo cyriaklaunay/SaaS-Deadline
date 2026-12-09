@@ -1,16 +1,21 @@
 "use server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { Resend } from "resend";
 import { createClient } from "@/lib/supabase/server";
-import { PERIODES, TYPES, type Element } from "@/lib/types";
+import {
+  PALIERS_DISPONIBLES, PERIODES, STATUTS, TYPES, UNITES, dateLimite, dateValide, estActif, joursRestants,
+  preavisEnJours, type Element, type StatutElement, type UnitePreavis,
+} from "@/lib/types";
+import { MAX_LIGNES_IMPORT, type LigneImport } from "@/lib/csv";
+import { construireEmail } from "@/lib/mail";
 
 export type Resultat = { ok: true } | { ok: false; error: string };
 
-const DATE = /^\d{4}-\d{2}-\d{2}$/;
-
 type Valeurs = {
   nom: string; type: string; periodicite: string; fournisseur: string | null; date_debut: string | null;
-  date_echeance: string; preavis_jours: number; tacite_reconduction: boolean; montant: number | null;
+  date_echeance: string | null; preavis_valeur: number; preavis_unite: UnitePreavis; preavis_jours: number;
+  tacite_reconduction: boolean; montant: number | null; notes: string | null;
 };
 type Lu = { error: string } | { valeurs: Valeurs };
 
@@ -28,13 +33,15 @@ function lire(fd: FormData): Lu {
   const periodicite = texte("periodicite");
   const echeance = texte("date_echeance");
   const debut = texte("date_debut");
-  const preavis = texte("preavis_jours") === "" ? 0 : Number(texte("preavis_jours"));
+  const unite = (texte("preavis_unite") || "jours") as UnitePreavis;
+  const preavis = texte("preavis_valeur") === "" ? 0 : Number(texte("preavis_valeur"));
   const montant = nombre("montant");
 
   if (!nom) return { error: "Donnez un nom à cette échéance." };
-  if (!DATE.test(echeance)) return { error: "Indiquez la date d'échéance." };
-  if (debut && !DATE.test(debut)) return { error: "La date de début n'est pas valide." };
-  if (!Number.isInteger(preavis) || preavis < 0) return { error: "Le préavis doit être un nombre de jours, par exemple 30." };
+  if (echeance && !dateValide(echeance)) return { error: "La date d'échéance n'est pas valide." };
+  if (debut && !dateValide(debut)) return { error: "La date de début n'est pas valide." };
+  if (!(UNITES as readonly string[]).includes(unite)) return { error: "Choisissez jours, semaines ou mois pour le préavis." };
+  if (!Number.isInteger(preavis) || preavis < 0 || preavis > 999) return { error: "Le préavis doit être un nombre entier, par exemple 30." };
   if (montant !== null && (Number.isNaN(montant) || montant < 0)) return { error: "Le montant doit être un nombre, par exemple 1200 ou 59,90." };
   if (!(TYPES as readonly string[]).includes(type)) return { error: "Choisissez un type." };
   if (!(PERIODES as readonly string[]).includes(periodicite)) return { error: "Choisissez à quelle fréquence vous payez." };
@@ -46,19 +53,30 @@ function lire(fd: FormData): Lu {
       periodicite,
       fournisseur: texte("fournisseur") || null,
       date_debut: debut || null,
-      date_echeance: echeance,
-      preavis_jours: preavis,
+      date_echeance: echeance || null,
+      preavis_valeur: preavis,
+      preavis_unite: unite,
+      preavis_jours: preavisEnJours(preavis, unite),
       tacite_reconduction: fd.get("tacite_reconduction") === "on",
       montant,
+      notes: texte("notes") || null,
     },
   };
+}
+
+/** Un document ne peut venir que du dossier de l'utilisateur connecté. */
+function cheminValide(path: string | null, userId: string) {
+  return path === null || (path.startsWith(`${userId}/`) && !path.includes(".."));
 }
 
 export async function ajouterElement(fd: FormData): Promise<Resultat> {
   const lu = lire(fd);
   if ("error" in lu) return { ok: false, error: lu.error };
   const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, error: "Votre session a expiré. Reconnectez-vous." };
   const document_path = String(fd.get("document_path") ?? "") || null;
+  if (!cheminValide(document_path, auth.user.id)) return { ok: false, error: "Document non valide. Importez-le à nouveau." };
   const { error } = await supabase.from("elements").insert({ ...lu.valeurs, document_path });
   if (error) return { ok: false, error: "L'enregistrement a échoué. Réessayez dans un instant." };
   revalidatePath("/");
@@ -76,7 +94,7 @@ export async function modifierElement(id: string, fd: FormData): Promise<Resulta
 }
 
 export async function renouveler(id: string, nouvelleEcheance: string, nouveauMontant: number | null): Promise<Resultat> {
-  if (!DATE.test(nouvelleEcheance)) return { ok: false, error: "Indiquez la nouvelle date d'échéance." };
+  if (!dateValide(nouvelleEcheance)) return { ok: false, error: "Indiquez la nouvelle date d'échéance." };
   if (nouveauMontant !== null && (!Number.isFinite(nouveauMontant) || nouveauMontant < 0))
     return { ok: false, error: "Le montant doit être un nombre." };
 
@@ -94,8 +112,17 @@ export async function renouveler(id: string, nouvelleEcheance: string, nouveauMo
   });
   if (histo.error) return { ok: false, error: "Le renouvellement n'a pas pu être enregistré." };
 
-  const maj = await supabase.from("elements").update({ date_echeance: nouvelleEcheance, montant }).eq("id", id);
+  const maj = await supabase.from("elements").update({ date_echeance: nouvelleEcheance, montant, statut: "actif" }).eq("id", id);
   if (maj.error) return { ok: false, error: "Le renouvellement n'a pas pu être enregistré." };
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function changerStatut(id: string, statut: StatutElement): Promise<Resultat> {
+  if (!(STATUTS as readonly string[]).includes(statut)) return { ok: false, error: "Statut inconnu." };
+  const supabase = await createClient();
+  const { error } = await supabase.from("elements").update({ statut }).eq("id", id);
+  if (error) return { ok: false, error: "Le changement a échoué. Réessayez dans un instant." };
   revalidatePath("/");
   return { ok: true };
 }
@@ -114,4 +141,99 @@ export async function deconnexion() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+// ---------- Rappels ----------
+
+export async function enregistrerReglages(rappels_actifs: boolean, paliers: number[]): Promise<Resultat> {
+  const valides = [...new Set(paliers)].filter((p) => PALIERS_DISPONIBLES.includes(p)).sort((a, b) => b - a);
+  if (rappels_actifs && valides.length === 0) return { ok: false, error: "Choisissez au moins un moment de rappel." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, error: "Votre session a expiré. Reconnectez-vous." };
+  const { error } = await supabase.from("reglages").upsert({ user_id: auth.user.id, rappels_actifs, paliers: valides });
+  if (error) return { ok: false, error: "Les réglages n'ont pas pu être enregistrés. Réessayez dans un instant." };
+  revalidatePath("/");
+  return { ok: true };
+}
+
+export async function envoyerEmailTest(): Promise<Resultat> {
+  if (!process.env.RESEND_API_KEY || !process.env.MAIL_FROM)
+    return { ok: false, error: "L'envoi d'e-mails n'est pas encore activé sur ce site (RESEND_API_KEY et MAIL_FROM manquent)." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  const email = auth.user?.email;
+  if (!email) return { ok: false, error: "Votre session a expiré. Reconnectez-vous." };
+
+  const { data } = await supabase.from("elements").select("*");
+  const prochaines = ((data ?? []) as Element[])
+    .filter((e) => estActif(e) && dateLimite(e))
+    .map((e) => ({ e, limite: dateLimite(e)!, jours: joursRestants(dateLimite(e)!) }))
+    .filter((x) => x.jours >= 0)
+    .sort((a, b) => a.jours - b.jours)
+    .slice(0, 3);
+
+  const mail = construireEmail({
+    titre: "E-mail de test",
+    intro: "Si vous lisez ce message, les rappels de Deadline arriveront bien dans cette boîte. Voici, à titre d'exemple, vos prochaines dates limites :",
+    items: prochaines,
+    vide: "Vous n'avez pas encore de date limite à venir.",
+    appUrl: process.env.NEXT_PUBLIC_APP_URL,
+  });
+  const resend = new Resend(process.env.RESEND_API_KEY);
+  const { error } = await resend.emails.send({ from: process.env.MAIL_FROM, to: email, subject: "Deadline : e-mail de test", html: mail });
+  if (error) return { ok: false, error: `L'envoi a échoué : ${error.message}` };
+  return { ok: true };
+}
+
+// ---------- Import CSV ----------
+
+export type ResultatImportation = { ok: true; importes: number; doublons: number } | { ok: false; error: string };
+
+export async function importerLignes(lignes: LigneImport[]): Promise<ResultatImportation> {
+  if (!Array.isArray(lignes) || lignes.length === 0) return { ok: false, error: "Aucune ligne à importer." };
+  if (lignes.length > MAX_LIGNES_IMPORT) return { ok: false, error: `Importez ${MAX_LIGNES_IMPORT} lignes au maximum à la fois.` };
+
+  // On revalide tout côté serveur : le navigateur n'est jamais une source fiable.
+  const propres: (LigneImport & { preavis_jours: number })[] = [];
+  for (const l of lignes) {
+    const ok =
+      typeof l.nom === "string" && l.nom.trim() !== "" &&
+      (TYPES as readonly string[]).includes(l.type) &&
+      (PERIODES as readonly string[]).includes(l.periodicite) &&
+      (STATUTS as readonly string[]).includes(l.statut) &&
+      (UNITES as readonly string[]).includes(l.preavis_unite) &&
+      Number.isInteger(l.preavis_valeur) && l.preavis_valeur >= 0 && l.preavis_valeur <= 999 &&
+      (l.date_echeance === null || dateValide(l.date_echeance)) &&
+      (l.date_debut === null || dateValide(l.date_debut)) &&
+      (l.montant === null || (Number.isFinite(l.montant) && l.montant >= 0));
+    if (!ok) return { ok: false, error: "Le fichier contient des données non valides. Rechargez-le." };
+    propres.push({
+      ...l,
+      nom: l.nom.trim().slice(0, 200),
+      fournisseur: l.fournisseur ? String(l.fournisseur).slice(0, 200) : null,
+      notes: l.notes ? String(l.notes).slice(0, 2000) : null,
+      tacite_reconduction: Boolean(l.tacite_reconduction),
+      preavis_jours: preavisEnJours(l.preavis_valeur, l.preavis_unite),
+    });
+  }
+
+  const supabase = await createClient();
+  const { data: existants } = await supabase.from("elements").select("nom, fournisseur, date_echeance");
+  const cle = (nom: string, f: string | null, d: string | null) => `${nom.toLowerCase()}|${(f ?? "").toLowerCase()}|${d ?? ""}`;
+  const vus = new Set((existants ?? []).map((e) => cle(e.nom, e.fournisseur, e.date_echeance)));
+  const nouvelles = propres.filter((l) => {
+    const k = cle(l.nom, l.fournisseur, l.date_echeance);
+    if (vus.has(k)) return false;
+    vus.add(k);
+    return true;
+  });
+  const doublons = propres.length - nouvelles.length;
+
+  if (nouvelles.length > 0) {
+    const { error } = await supabase.from("elements").insert(nouvelles);
+    if (error) return { ok: false, error: "L'import a échoué. Aucune ligne n'a été enregistrée." };
+  }
+  revalidatePath("/");
+  return { ok: true, importes: nouvelles.length, doublons };
 }

@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { dateLimite, type Element } from "@/lib/types";
+import { dateLimite, estActif, type Element } from "@/lib/types";
 
 const echapper = (s: string) => s.replace(/\\/g, "\\\\").replace(/;/g, "\\;").replace(/,/g, "\\,").replace(/\r?\n/g, "\\n");
 const jour = (iso: string) => iso.replace(/-/g, "");
@@ -36,7 +36,9 @@ export async function GET() {
   };
 
   for (const e of elements) {
+    // Pas d'échéance, ou échéance résiliée / archivée : rien à mettre dans l'agenda.
     const limite = dateLimite(e);
+    if (!limite || !e.date_echeance || !estActif(e)) continue;
     const fournisseur = e.fournisseur ? ` (${e.fournisseur})` : "";
     evenement(
       `${e.id}-limite`,
@@ -45,7 +47,7 @@ export async function GET() {
       `Date limite pour résilier ou renégocier${fournisseur}.${e.tacite_reconduction ? " Reconduction tacite." : ""}`,
       true
     );
-    if (e.preavis_jours > 0) evenement(`${e.id}-echeance`, e.date_echeance, `Échéance : ${e.nom}`, `Échéance du contrat${fournisseur}.`, false);
+    if (limite !== e.date_echeance) evenement(`${e.id}-echeance`, e.date_echeance, `Échéance : ${e.nom}`, `Échéance du contrat${fournisseur}.`, false);
   }
 
   lignes.push("END:VCALENDAR");

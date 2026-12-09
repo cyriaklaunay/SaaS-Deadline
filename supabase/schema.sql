@@ -3,6 +3,8 @@
 create type element_type as enum
   ('contrat','assurance','garantie','licence','abonnement','vehicule','equipement','entretien','autre');
 create type periodicite as enum ('mensuel','trimestriel','annuel','unique');
+create type statut_element as enum ('actif','negociation','resilie','archive');
+create type unite_preavis as enum ('jours','semaines','mois');
 
 create table public.elements (
   id uuid primary key default gen_random_uuid(),
@@ -11,8 +13,11 @@ create table public.elements (
   nom text not null,
   fournisseur text,
   date_debut date,
-  date_echeance date not null,
+  date_echeance date,
   preavis_jours int not null default 0,
+  preavis_valeur int not null default 0,
+  preavis_unite unite_preavis not null default 'jours',
+  statut statut_element not null default 'actif',
   tacite_reconduction boolean not null default false,
   montant numeric(12,2),
   periodicite periodicite not null default 'annuel',
@@ -42,13 +47,22 @@ create table public.rappels_envoyes (
   primary key (element_id, echeance, palier)
 );
 
+create table public.reglages (
+  user_id uuid primary key default auth.uid() references auth.users(id) on delete cascade,
+  rappels_actifs boolean not null default true,
+  paliers int[] not null default '{90,30,7,0}'
+);
+
 alter table public.elements enable row level security;
+alter table public.reglages enable row level security;
 alter table public.renouvellements enable row level security;
 alter table public.rappels_envoyes enable row level security;
 
 create policy "elements: propriétaire" on public.elements
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 create policy "renouvellements: propriétaire" on public.renouvellements
+  for all using (user_id = auth.uid()) with check (user_id = auth.uid());
+create policy "reglages: propriétaire" on public.reglages
   for all using (user_id = auth.uid()) with check (user_id = auth.uid());
 -- rappels_envoyes : aucune policy => accessible uniquement via la clé service (cron)
 
