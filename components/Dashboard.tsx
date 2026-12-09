@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useMemo, useState, useTransition } from "react";
 import {
-  TYPES, TYPE_LABELS, STATUT_LABELS, coutAnnuel, dateLimite, estActif, fmtDate, fmtEur, fmtPct, joursRestants,
+  TYPES, TYPE_LABELS, STATUT_LABELS, coutAnnuel, dateLimite, estActif, fmtDate, fmtEur, fmtPct, genereDesDepenses, joursRestants,
   libellePreavis, statut, variation,
   type Historique, type Item, type Reglages, type StatutElement, type Tone, type TypeElement,
 } from "@/lib/types";
@@ -64,9 +64,10 @@ export default function Dashboard({
   const aTraiter = suivies.filter((l) => l.jours !== null && l.jours <= 30);
   const enRetard = aTraiter.filter((l) => (l.jours ?? 0) < 0).length;
   const tacites = suivies.filter((l) => l.e.tacite_reconduction);
-  const recurrentes = suivies.filter((l) => l.e.periodicite !== "unique" && l.e.montant);
+  const enDepenses = lignes.filter((l) => genereDesDepenses(l.e));
+  const recurrentes = enDepenses.filter((l) => l.e.periodicite !== "unique" && l.e.montant);
   const total = recurrentes.reduce((s, l) => s + coutAnnuel(l.e), 0);
-  const uniques = suivies.filter((l) => l.e.periodicite === "unique" && l.e.montant).reduce((s, l) => s + (l.e.montant ?? 0), 0);
+  const uniques = enDepenses.filter((l) => l.e.periodicite === "unique" && l.e.montant).reduce((s, l) => s + (l.e.montant ?? 0), 0);
   const prochaine = suivies.find((l) => l.jours !== null && l.jours >= 0);
 
   const compte: Record<Vue, number> = {
@@ -121,7 +122,6 @@ export default function Dashboard({
       return acc;
     }, {})
   ).sort((a, b) => b[1] - a[1]);
-  const maxFournisseur = parFournisseur[0]?.[1] ?? 1;
 
   const titre =
     aTraiter.length === 0
@@ -310,7 +310,7 @@ export default function Dashboard({
                             </span>
                           </div>
                           <div className="mt-1 h-1.5 rounded-full bg-line">
-                            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(4, (val / maxFournisseur) * 100)}%` }} />
+                            <div className="h-full rounded-full bg-accent" style={{ width: `${Math.max(2, (val / total) * 100)}%` }} />
                           </div>
                         </li>
                       ))}

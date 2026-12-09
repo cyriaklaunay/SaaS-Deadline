@@ -1,7 +1,7 @@
-import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { PALIERS_PAR_DEFAUT, type Element, type Historique, type Item, type Reglages } from "@/lib/types";
 import Dashboard from "@/components/Dashboard";
+import Landing from "@/components/Landing";
 
 export const dynamic = "force-dynamic";
 
@@ -10,7 +10,8 @@ type LigneHisto = Omit<Historique, "nom"> & { elements: { nom: string } | { nom:
 export default async function Page() {
   const supabase = await createClient();
   const { data: auth } = await supabase.auth.getUser();
-  if (!auth.user) redirect("/login");
+  // Visiteur non connecté : page d'accueil publique.
+  if (!auth.user) return <Landing />;
 
   const { data } = await supabase.from("elements").select("*").order("date_echeance", { nullsFirst: false });
   const elements = (data ?? []) as Element[];

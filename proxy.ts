@@ -20,7 +20,9 @@ export async function proxy(request: NextRequest) {
   );
   const { data } = await supabase.auth.getUser();
   const { pathname } = request.nextUrl;
-  if (!data.user && !pathname.startsWith("/login")) {
+  const publique =
+    pathname === "/" || pathname.startsWith("/login") || pathname.startsWith("/auth") || pathname.startsWith("/confidentialite");
+  if (!data.user && !publique) {
     return NextResponse.redirect(new URL("/login", request.url));
   }
   if (data.user && pathname.startsWith("/login")) {

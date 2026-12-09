@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Icon, Logo } from "@/components/icons";
@@ -22,12 +23,19 @@ function traduire(message: string) {
 
 export default function LoginPage() {
   const router = useRouter();
-  const [mode, setMode] = useState<"connexion" | "inscription">("connexion");
+  const [mode, setMode] = useState<"connexion" | "inscription" | "oubli">("connexion");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [envoi, setEnvoi] = useState(false);
+
+  // Arrivée depuis la page d'accueil (?mode=inscription) ou depuis un lien d'e-mail expiré (?lien=invalide).
+  useEffect(() => {
+    const p = new URLSearchParams(window.location.search);
+    if (p.get("mode") === "inscription") setMode("inscription");
+    if (p.get("lien") === "invalide") setErreur("Ce lien n'est plus valable. Demandez-en un nouveau avec « Mot de passe oublié ».");
+  }, []);
 
   async function envoyer(e: React.FormEvent) {
     e.preventDefault();
@@ -35,10 +43,16 @@ export default function LoginPage() {
     setInfo("");
     setEnvoi(true);
     const supabase = createClient();
+    if (mode === "oubli") {
+      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/nouveau-mot-de-passe` });
+      setEnvoi(false);
+      // Même message que le compte existe ou non : on ne révèle pas quelles adresses sont inscrites.
+      return setInfo("Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d'être envoyé. Pensez à regarder vos courriers indésirables.");
+    }
     const { error, data } =
       mode === "connexion"
         ? await supabase.auth.signInWithPassword({ email, password: mdp })
-        : await supabase.auth.signUp({ email, password: mdp });
+        : await supabase.auth.signUp({ email, password: mdp, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
     setEnvoi(false);
     if (error) return setErreur(traduire(error.message));
     if (mode === "inscription" && !data.session) {
@@ -55,7 +69,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <section className="order-2 flex flex-col justify-between gap-12 bg-ink px-6 py-10 text-white sm:px-12 lg:order-1 lg:py-14">
-        <Logo className="text-white" />
+        <Link href="/" aria-label="Accueil Deadline"><Logo className="text-white" /></Link>
         <div className="max-w-xl">
           <h1 className="font-display text-4xl leading-[1.12] sm:text-5xl">Une échéance oubliée coûte plus cher qu'un rappel.</h1>
           <p className="mt-5 text-lg text-white/70">
@@ -80,14 +94,14 @@ export default function LoginPage() {
             </ul>
           </div>
         </div>
-        <p className="text-sm text-white/45">Vos documents restent privés et hébergés en Europe.</p>
+        <p className="text-sm text-white/45">Vos documents sont stockés en privé, dans l'Union européenne. <Link href="/confidentialite" className="underline underline-offset-2 hover:text-white/70">Confidentialité</Link></p>
       </section>
 
       <section className="order-1 flex items-center justify-center px-6 py-12 sm:px-12 lg:order-2">
         <div className="w-full max-w-sm">
-          <h2 className="font-display text-3xl">{mode === "connexion" ? "Connexion" : "Créer un compte"}</h2>
+          <h2 className="font-display text-3xl">{mode === "connexion" ? "Connexion" : mode === "inscription" ? "Créer un compte" : "Mot de passe oublié"}</h2>
           <p className="mt-1.5 text-muted">
-            {mode === "connexion" ? "Retrouvez vos échéances." : "Gratuit pendant la phase de test. Il suffit d'un e-mail."}
+            {mode === "connexion" ? "Retrouvez vos échéances." : mode === "inscription" ? "Gratuit pendant la phase de test. Il suffit d'un e-mail." : "Indiquez votre adresse : nous vous envoyons un lien pour en choisir un nouveau."}
           </p>
 
           <form onSubmit={envoyer} className="mt-7 space-y-4">
@@ -95,6 +109,7 @@ export default function LoginPage() {
               <span className="mb-1 block text-sm font-medium">Adresse e-mail</span>
               <input type="email" required autoComplete="email" value={email} onChange={(e) => setEmail(e.target.value)} className={champ} placeholder="vous@entreprise.fr" />
             </label>
+            {mode !== "oubli" && (
             <label className="block">
               <span className="mb-1 block text-sm font-medium">Mot de passe</span>
               <input
@@ -107,7 +122,13 @@ export default function LoginPage() {
                 className={champ}
               />
               {mode === "inscription" && <span className="mt-1 block text-xs text-muted">8 caractères minimum.</span>}
+              {mode === "connexion" && (
+                <button type="button" onClick={() => { setMode("oubli"); setErreur(""); setInfo(""); }} className="mt-1.5 text-sm text-accent underline-offset-2 hover:underline">
+                  Mot de passe oublié ?
+                </button>
+              )}
             </label>
+            )}
 
             {erreur && (
               <p role="alert" className="flex gap-2 rounded-lg bg-late-soft px-3 py-2.5 text-sm text-late">
@@ -117,12 +138,12 @@ export default function LoginPage() {
             {info && <p role="status" className="rounded-lg bg-good-soft px-3 py-2.5 text-sm text-good">{info}</p>}
 
             <button disabled={envoi} className="w-full rounded-lg bg-ink px-4 py-3 font-semibold text-white hover:bg-ink/90 disabled:opacity-60">
-              {envoi ? "Un instant…" : mode === "connexion" ? "Se connecter" : "Créer mon compte"}
+              {envoi ? "Un instant…" : mode === "connexion" ? "Se connecter" : mode === "inscription" ? "Créer mon compte" : "Envoyer le lien"}
             </button>
           </form>
 
           <p className="mt-6 text-sm text-muted">
-            {mode === "connexion" ? "Pas encore de compte ? " : "Vous avez déjà un compte ? "}
+            {mode === "connexion" ? "Pas encore de compte ? " : mode === "inscription" ? "Vous avez déjà un compte ? " : "Vous vous en souvenez ? "}
             <button
               type="button"
               onClick={() => { setMode(mode === "connexion" ? "inscription" : "connexion"); setErreur(""); setInfo(""); }}

@@ -89,6 +89,15 @@ export const PALIERS_DISPONIBLES = [90, 60, 30, 14, 7, 1, 0];
 /** Un élément suivi activement (rappels, indicateurs) : en cours ou en négociation. */
 export const estActif = (e: Pick<Element, "statut">) => e.statut === "actif" || e.statut === "negociation";
 
+/**
+ * Une échéance génère encore des dépenses si elle est suivie, ou si elle est résiliée mais pas encore expirée
+ * (on paie jusqu'à la fin effective du contrat).
+ */
+export function genereDesDepenses(e: Pick<Element, "statut" | "date_echeance">, from = new Date()) {
+  if (estActif(e)) return true;
+  return e.statut === "resilie" && e.date_echeance !== null && joursRestants(e.date_echeance, from) >= 0;
+}
+
 const FACTEUR = { mensuel: 12, trimestriel: 4, annuel: 1, unique: 0 } as const;
 
 /** Coût annuel équivalent (un paiement unique ne compte pas comme récurrent). */
