@@ -1,22 +1,19 @@
 import Link from "next/link";
 import { Icon, Logo } from "./icons";
+import { lignesExemple } from "@/lib/exemple";
 
 // Données fictives, uniquement pour illustrer l'écran.
-const KPI = [
-  { l: "Échéances actives", v: "3", d: "en cours ou en négociation" },
-  { l: "À traiter sous 30 jours", v: "1", d: "date limite proche", ton: "text-soon" },
-  { l: "Dépenses annuelles", v: "3 480 €", d: "récurrentes, 290 € par mois" },
-  { l: "Reconductions tacites", v: "2", d: "se renouvellent sans action" },
-];
-const LIGNES = [
-  { m: "janv.", j: "27", nom: "Assurance des locaux", info: "Assurance chez Assureur Exemple", exp: "Expiration le 11 févr. 2027 · préavis 15 jours", etat: "Dans 12 jours", ton: "bg-soon-soft text-soon", rail: "bg-soon", cout: "1 200 € par an" },
-  { m: "mars", j: "15", nom: "Licence antivirus", info: "Licence chez Éditeur Exemple", exp: "Expiration le 15 avr. 2027 · préavis 1 mois", etat: "Dans 2 mois", ton: "bg-near-soft text-near", rail: "bg-near", cout: "480 € par an", tacite: true },
-  { m: "juin", j: "02", nom: "Contrat de maintenance", info: "Contrat chez Prestataire Exemple", exp: "Expiration le 31 août 2027 · préavis 90 jours", etat: "Dans 5 mois", ton: "bg-paper text-muted", rail: "bg-line", cout: "1 800 € par an", tacite: true },
-];
+const TONS = {
+  late: { pastille: "bg-late-soft text-late", rail: "bg-late" },
+  soon: { pastille: "bg-soon-soft text-soon", rail: "bg-soon" },
+  near: { pastille: "bg-near-soft text-near", rail: "bg-near" },
+  idle: { pastille: "bg-paper text-muted", rail: "bg-line" },
+} as const;
+const eur = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 0 }).replace(/\u202f|\u00a0/g, " ") + " €";
 const ETAPES = [
   { t: "Déposez un document", d: "Un contrat, une assurance, une facture d'abonnement : un PDF, même scanné. Vous pouvez aussi tout saisir à la main ou importer votre tableau Excel." },
   { t: "Vérifiez ce qui a été trouvé", d: "Deadline repère la date d'expiration, le préavis et le montant. Ce qui manque ou semble douteux est signalé : rien n'est inventé." },
-  { t: "Agissez avant la date limite", d: "La date limite d'action, c'est l'expiration moins le préavis : le dernier jour pour résilier ou renégocier. Vous la voyez, et vous êtes prévenu par e-mail avant." },
+  { t: "Agissez avant la date limite", d: "La date limite d'action, c'est l'expiration moins le préavis : le dernier jour pour résilier ou renégocier. Vous la voyez dans votre tableau de bord, triée de la plus proche à la plus lointaine." },
 ];
 const ATOUTS = [
   { t: "Une vraie date limite", d: "Le préavis est déjà déduit : plus de calcul à la main, en jours, semaines ou mois." },
@@ -26,6 +23,14 @@ const ATOUTS = [
 ];
 
 export default function Landing() {
+  const LIGNES = lignesExemple();
+  const total = LIGNES.reduce((t, l) => t + l.cout, 0);
+  const KPI = [
+    { l: "Échéances actives", v: String(LIGNES.length), d: "en cours ou en négociation", ton: "" },
+    { l: "À traiter sous 30 jours", v: String(LIGNES.filter((l) => l.jours <= 30).length), d: "date limite proche", ton: "text-soon" },
+    { l: "Dépenses annuelles", v: eur(total), d: "récurrentes, par an", ton: "" },
+    { l: "Reconductions tacites", v: String(LIGNES.filter((l) => l.tacite).length), d: "se renouvellent sans action", ton: "" },
+  ];
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
@@ -61,7 +66,7 @@ export default function Landing() {
               {KPI.map((k) => (
                 <div key={k.l} className="rounded-2xl bg-surface p-4 ring-1 ring-line">
                   <p className="text-sm text-muted">{k.l}</p>
-                  <p className={`mt-1 font-display text-3xl tabular-nums ${k.ton ?? ""}`}>{k.v}</p>
+                  <p className={`mt-1 font-display text-3xl tabular-nums ${k.ton}`}>{k.v}</p>
                   <p className="mt-0.5 text-xs text-muted">{k.d}</p>
                 </div>
               ))}
@@ -69,12 +74,12 @@ export default function Landing() {
             <ul className="mt-3 divide-y divide-line rounded-2xl bg-surface ring-1 ring-line">
               {LIGNES.map((l) => (
                 <li key={l.nom} className="relative flex flex-col gap-3 py-4 pl-5 pr-4 first:rounded-t-2xl last:rounded-b-2xl sm:flex-row sm:items-center sm:gap-6">
-                  <span aria-hidden className={`absolute inset-y-3 left-0 w-1 rounded-r ${l.rail}`} />
+                  <span aria-hidden className={`absolute inset-y-3 left-0 w-1 rounded-r ${TONS[l.tone].rail}`} />
                   <div className="flex min-w-0 flex-1 items-center gap-4">
                     <div className="w-20 shrink-0 text-center">
                       <span className="block text-[11px] leading-tight text-muted">Date limite</span>
-                      <span className="mt-0.5 block text-xs text-muted">{l.m}</span>
-                      <span className="block font-display text-3xl leading-none tabular-nums">{l.j}</span>
+                      <span className="mt-0.5 block text-xs text-muted">{l.mois}</span>
+                      <span className="block font-display text-3xl leading-none tabular-nums">{l.jour}</span>
                     </div>
                     <div className="min-w-0">
                       <p className="flex flex-wrap items-center gap-2 font-medium">
@@ -82,12 +87,12 @@ export default function Landing() {
                         {l.tacite && <span className="rounded bg-paper px-1.5 py-0.5 text-xs font-normal">Reconduction tacite</span>}
                       </p>
                       <p className="text-sm text-muted">{l.info}</p>
-                      <p className="text-sm text-muted">{l.exp}</p>
+                      <p className="text-sm text-muted">Expiration le {l.exp} · préavis {l.preavis}</p>
                     </div>
                   </div>
                   <div className="sm:text-right">
-                    <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${l.ton}`}>{l.etat}</span>
-                    <p className="mt-1 text-xs tabular-nums text-muted">{l.cout}</p>
+                    <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${TONS[l.tone].pastille}`}>{l.label}</span>
+                    <p className="mt-1 text-xs tabular-nums text-muted">{eur(l.cout)} par an</p>
                   </div>
                 </li>
               ))}

@@ -9,7 +9,7 @@ const PARTIES = [
   {
     t: "Ce que Deadline enregistre",
     p: [
-      "Votre adresse e-mail et votre mot de passe (le mot de passe n'est jamais lisible : il est stocké de façon chiffrée par le service d'authentification).",
+      "Votre adresse e-mail et votre mot de passe (le mot de passe n'est jamais lisible : il est enregistré sous forme d'empreinte irréversible (hachage) par le service d'authentification).",
       "Les échéances que vous saisissez ou importez : nom, fournisseur, dates, préavis, montant, notes.",
       "Les documents PDF que vous déposez.",
     ],

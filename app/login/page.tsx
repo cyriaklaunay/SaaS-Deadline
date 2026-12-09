@@ -4,12 +4,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Icon, Logo } from "@/components/icons";
+import { lignesExemple, type LigneExemple } from "@/lib/exemple";
 
-const EXEMPLES = [
-  { jour: "27", mois: "janv.", nom: "Assurance des locaux", info: "Préavis de 15 jours", etat: "Dans 12 jours", ton: "bg-soon-soft text-soon" },
-  { jour: "15", mois: "mars", nom: "Licence antivirus", info: "Reconduction tacite", etat: "Dans 2 mois", ton: "bg-near-soft text-near" },
-  { jour: "02", mois: "juin", nom: "Contrat de maintenance", info: "Préavis de 90 jours", etat: "Dans 5 mois", ton: "bg-white/10 text-white/80" },
-];
+const TON_PASTILLE = {
+  late: "bg-late-soft text-late",
+  soon: "bg-soon-soft text-soon",
+  near: "bg-near-soft text-near",
+  idle: "bg-white/10 text-white/80",
+} as const;
 
 function traduire(message: string) {
   const m = message.toLowerCase();
@@ -23,6 +25,8 @@ function traduire(message: string) {
 
 export default function LoginPage() {
   const router = useRouter();
+  const [exemples, setExemples] = useState<LigneExemple[]>([]);
+  useEffect(() => setExemples(lignesExemple()), []);
   const [mode, setMode] = useState<"connexion" | "inscription" | "oubli">("connexion");
   const [email, setEmail] = useState("");
   const [mdp, setMdp] = useState("");
@@ -78,7 +82,7 @@ export default function LoginPage() {
           <div className="mt-9 max-w-md" aria-label="Exemple d'affichage">
             <p className="mb-2 text-sm text-white/55">Exemple de ce que vous verrez</p>
             <ul className="divide-y divide-white/10 overflow-hidden rounded-2xl bg-white/[0.06] ring-1 ring-white/10">
-              {EXEMPLES.map((x) => (
+              {exemples.map((x) => (
                 <li key={x.nom} className="flex items-center gap-4 px-4 py-3.5">
                   <div className="w-10 text-center">
                     <div className="text-xs text-white/55">{x.mois}</div>
@@ -86,9 +90,9 @@ export default function LoginPage() {
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate font-medium">{x.nom}</p>
-                    <p className="text-sm text-white/55">{x.info}</p>
+                    <p className="text-sm text-white/55">{x.tacite ? "Reconduction tacite" : `Préavis de ${x.preavis}`}</p>
                   </div>
-                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${x.ton}`}>{x.etat}</span>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-xs font-semibold ${TON_PASTILLE[x.tone]}`}>{x.label}</span>
                 </li>
               ))}
             </ul>
