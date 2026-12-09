@@ -52,7 +52,8 @@ export default function Fiche({
         <Info label="Date de début">{e.date_debut ? fmtDate(e.date_debut) : "Non renseignée"}</Info>
         <Info label="Reconduction tacite" aide="Le contrat se renouvelle automatiquement si vous ne le résiliez pas à temps.">{e.tacite_reconduction ? "Oui, se renouvelle seul" : "Non"}</Info>
         <Info label="Montant par période (HT)">{e.montant != null ? fmtEur(e.montant) : "Non renseigné"}</Info>
-        <Info label="Fréquence">{PERIODE_LABELS[e.periodicite]}</Info>
+        <Info label="Fréquence de paiement">{PERIODE_LABELS[e.periodicite]}</Info>
+        <Info label="Durée d'engagement" aide="La durée du contrat, distincte du rythme de paiement.">{e.duree_engagement_mois ? `${e.duree_engagement_mois} mois` : "Non renseignée"}</Info>
         <Info label="Coût annuel estimé">
           {annuel > 0 ? `${fmtEur(annuel)} ${PERIODE_SUFFIXE.annuel}` : e.montant != null ? "Paiement unique, non récurrent" : "—"}
         </Info>

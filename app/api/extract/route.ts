@@ -2,7 +2,7 @@ import Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
-import { TYPES, PERIODES } from "@/lib/types";
+import { TYPES, PERIODES, aujourdhuiParis } from "@/lib/types";
 
 export const maxDuration = 60;
 
@@ -48,7 +48,7 @@ const MOIS = { mensuel: 1, trimestriel: 3, annuel: 12 } as const;
 /** Prochaine occurrence à partir de la date de début (ex. facture mensuelle du 06/02 → prochain 06 du mois). */
 function prochaineOccurrence(debut: string, periodicite: keyof typeof MOIS) {
   const [y, m, j] = debut.split("-").map(Number);
-  const aujourdhui = new Date().toISOString().slice(0, 10);
+  const aujourdhui = aujourdhuiParis();
   for (let i = 1; i < 600; i++) {
     const d = new Date(Date.UTC(y, m - 1 + i * MOIS[periodicite], 1));
     const fin = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();

@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { EXEMPLE_CSV, MODELE_CSV, construireCsv } from "@/lib/csv";
-import type { Element } from "@/lib/types";
+import { aujourdhuiParis, type Element } from "@/lib/types";
 
 /** Export CSV de toutes les échéances de l'utilisateur connecté (?modele=1 : titres seuls, ?exemple=1 : titres + 2 lignes d'exemple). */
 export async function GET(req: Request) {
@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     const { data } = await supabase.from("elements").select("*").order("date_echeance", { nullsFirst: false });
     corps = construireCsv((data ?? []) as Element[]);
   }
-  const nom = exemple ? "deadline-exemple.csv" : modele ? "deadline-modele.csv" : `deadline-export-${new Date().toISOString().slice(0, 10)}.csv`;
+  const nom = exemple ? "deadline-exemple.csv" : modele ? "deadline-modele.csv" : `deadline-export-${aujourdhuiParis()}.csv`;
   return new NextResponse(corps, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

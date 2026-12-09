@@ -1,7 +1,8 @@
 "use client";
 import { useEffect, useMemo, useState, useTransition } from "react";
+import Link from "next/link";
 import {
-  TYPES, TYPE_LABELS, STATUT_LABELS, coutAnnuel, dateLimite, estActif, fmtDate, fmtEur, fmtPct, genereDesDepenses, joursRestants,
+  TYPES, TYPE_LABELS, STATUT_LABELS, aujourdhuiParis, coutAnnuel, dateLimite, estActif, fmtDate, fmtEur, fmtPct, genereDesDepenses, joursRestants,
   libellePreavis, statut, variation,
   type Historique, type Item, type Reglages, type StatutElement, type Tone, type TypeElement,
 } from "@/lib/types";
@@ -34,8 +35,13 @@ type Ligne = { e: Item; limite: string | null; jours: number | null };
 type Vue = "tous" | "traiter" | "negociation" | "tacite" | "sans" | "archives";
 
 export default function Dashboard({
-  elements, historique, reglages, emailActif, email,
-}: { elements: Item[]; historique: Historique[]; reglages: Reglages; emailActif: boolean; email: string }) {
+  elements: elementsProp, historique: historiqueProp, reglages, emailActif, email, demo = false,
+}: { elements: Item[]; historique: Historique[]; reglages: Reglages; emailActif: boolean; email: string; demo?: boolean }) {
+  // Mode démonstration : les données vivent uniquement dans cette page (aucun appel serveur, aucune base).
+  const [locaux, setLocaux] = useState<Item[]>(elementsProp);
+  const [histoLocal, setHistoLocal] = useState<Historique[]>(historiqueProp);
+  const elements = demo ? locaux : elementsProp;
+  const historique = demo ? histoLocal : historiqueProp;
   const [ouvert, setOuvert] = useState<Ouvert>(null);
   const [recherche, setRecherche] = useState("");
   const [vue, setVue] = useState<Vue>("tous");
@@ -135,6 +141,11 @@ export default function Dashboard({
       if (e.date_echeance) setOuvert({ k: "renouveler", e: { ...e, date_echeance: e.date_echeance } });
       return;
     }
+    if (demo) {
+      setLocaux((l) => l.map((x) => (x.id === e.id ? { ...x, statut: a } : x)));
+      setToast({ actif: "Remis en cours.", negociation: "Mis en négociation.", resilie: "Marqué comme résilié.", archive: "Archivé." }[a]);
+      return;
+    }
     demarrer(async () => {
       const r = await changerStatut(e.id, a);
       setToast(
@@ -143,6 +154,15 @@ export default function Dashboard({
           : r.error
       );
     });
+  }
+
+  function renouvelerLocal(e: Item, date: string, montant: number | null) {
+    const nouveau = montant ?? e.montant;
+    setLocaux((l) => l.map((x) => (x.id === e.id ? { ...x, date_echeance: date, montant: nouveau, statut: "actif" } : x)));
+    setHistoLocal((h) => [
+      { id: `demo-h-${Date.now()}`, element_id: e.id, nom: e.nom, date_renouvellement: aujourdhuiParis(), ancienne_echeance: e.date_echeance, nouvelle_echeance: date, ancien_montant: e.montant, nouveau_montant: nouveau },
+      ...h,
+    ]);
   }
 
   const ficheElement = ouvert?.k === "fiche" ? elements.find((x) => x.id === ouvert.id) : undefined;
@@ -154,10 +174,22 @@ export default function Dashboard({
         <div className="mx-auto flex max-w-7xl items-center gap-3 px-4 py-3 sm:px-6">
           <Logo className="text-ink" />
           <div className="ml-auto flex items-center gap-2">
-            <MenuCompte email={email} onParametres={() => setOuvert({ k: "parametres" })} />
+            {demo ? (
+              <Link href="/login?mode=inscription" className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink/90">Créer mon compte</Link>
+            ) : (
+              <MenuCompte email={email} onParametres={() => setOuvert({ k: "parametres" })} />
+            )}
           </div>
         </div>
       </header>
+
+      {demo && (
+        <div role="note" className="border-b border-line bg-accent-soft">
+          <p className="mx-auto max-w-7xl px-4 py-2.5 text-sm sm:px-6">
+            <strong className="font-semibold">Démonstration.</strong> Ces données sont fictives et rien n'est enregistré : tout disparaît quand vous rechargez la page.
+          </p>
+        </div>
+      )}
 
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6 sm:pt-10">
         {elements.length === 0 ? (
@@ -325,6 +357,7 @@ export default function Dashboard({
                   )}
                 </section>
 
+                {!demo && (<>
                 <section className="border-t border-line pt-6">
                   <h2 className="flex items-center gap-2 text-sm font-semibold"><Icon name="bell" size={16} /> Rappels par e-mail</h2>
                   {!emailActif ? (
@@ -348,6 +381,7 @@ export default function Dashboard({
                     Télécharger le fichier agenda
                   </a>
                 </section>
+                </>)}
 
                 {historique.length > 0 && (
                   <section className="border-t border-line pt-6">
@@ -388,7 +422,20 @@ export default function Dashboard({
         </button>
       )}
 
-      {ouvert?.k === "ajout" && (
+      {demo && (ouvert?.k === "ajout" || ouvert?.k === "edition" || ouvert?.k === "parametres") && (
+        <Modal title="Disponible avec un compte" onClose={fermer}>
+          <div className="space-y-4">
+            <p className="text-sm text-muted">
+              Dans la démonstration, vous pouvez filtrer, ouvrir une fiche, changer un statut, renouveler et supprimer. L'ajout, la modification, l'import de documents, les rappels et l'export demandent un compte.
+            </p>
+            <div className="flex flex-col-reverse gap-2 border-t border-line pt-5 sm:flex-row sm:justify-end">
+              <button onClick={fermer} className="rounded-lg border border-line px-4 py-2.5 text-sm font-medium hover:bg-paper">Continuer la démonstration</button>
+              <Link href="/login?mode=inscription" className="rounded-lg bg-ink px-5 py-2.5 text-center text-sm font-semibold text-white hover:bg-ink/90">Créer mon compte</Link>
+            </div>
+          </div>
+        </Modal>
+      )}
+      {!demo && ouvert?.k === "ajout" && (
         <Modal title="Ajouter une échéance" onClose={fermer} wide>
           <ElementForm mode="ajout" onClose={fermer} onDone={termine} />
         </Modal>
@@ -403,22 +450,22 @@ export default function Dashboard({
           />
         </Modal>
       )}
-      {ouvert?.k === "edition" && (
+      {!demo && ouvert?.k === "edition" && (
         <Modal title="Modifier l'échéance" onClose={fermer} wide>
           <ElementForm mode="edition" element={ouvert.e} documentUrl={ouvert.e.url} onClose={fermer} onDone={termine} />
         </Modal>
       )}
       {ouvert?.k === "renouveler" && (
         <Modal title="Renouveler cette échéance" onClose={fermer}>
-          <FormRenouvellement e={ouvert.e} onClose={fermer} onDone={termine} />
+          <FormRenouvellement e={ouvert.e} onClose={fermer} onDone={termine} local={demo ? (d, m) => renouvelerLocal(ouvert.e, d, m) : undefined} />
         </Modal>
       )}
       {ouvert?.k === "supprimer" && (
         <Modal title="Supprimer cette échéance ?" onClose={fermer}>
-          <FormSuppression e={ouvert.e} onClose={fermer} onDone={termine} />
+          <FormSuppression e={ouvert.e} onClose={fermer} onDone={termine} local={demo ? () => setLocaux((l) => l.filter((x) => x.id !== ouvert.e.id)) : undefined} />
         </Modal>
       )}
-      {ouvert?.k === "parametres" && (
+      {!demo && ouvert?.k === "parametres" && (
         <Modal title="Rappels et données" onClose={fermer} wide>
           <Parametres email={email} reglages={reglages} emailActif={emailActif} onClose={fermer} onDone={termine} />
         </Modal>

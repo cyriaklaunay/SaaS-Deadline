@@ -63,6 +63,8 @@ export type Element = {
   tacite_reconduction: boolean;
   montant: number | null;
   periodicite: Periodicite;
+  /** Durée d'un engagement (en mois), distincte de la fréquence de paiement. null = inconnue. */
+  duree_engagement_mois: number | null;
   document_path: string | null;
   notes: string | null;
 };
@@ -116,8 +118,17 @@ export function dateValide(iso: string) {
   return !Number.isNaN(d.getTime()) && fmt(d) === iso;
 }
 
+/**
+ * Date du jour en France (Europe/Paris), au format AAAA-MM-JJ.
+ * Les serveurs et certains navigateurs sont en UTC : entre minuit et 1 h/2 h du matin à Paris,
+ * la date UTC serait celle de la veille et décalerait tous les « dans X jours ».
+ */
+export function aujourdhuiParis(now = new Date()) {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Paris", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
+}
+
 export function joursRestants(dateIso: string, from = new Date()) {
-  const today = Date.UTC(from.getUTCFullYear(), from.getUTCMonth(), from.getUTCDate());
+  const today = parse(aujourdhuiParis(from)).getTime();
   return Math.round((parse(dateIso).getTime() - today) / 86_400_000);
 }
 
@@ -156,9 +167,14 @@ export function dateLimite(e: Pick<Element, "date_echeance" | "preavis_valeur" |
   return fmt(d);
 }
 
-/** Prochaine échéance après renouvellement (selon la fréquence de paiement). */
-export function prochaineEcheance(e: { date_echeance: string; periodicite: Periodicite }) {
-  return ajouterMois(e.date_echeance, { mensuel: 1, trimestriel: 3, annuel: 12, unique: 12 }[e.periodicite]);
+/**
+ * Prochaine échéance proposée au renouvellement.
+ * On utilise la durée d'engagement si elle est connue (contrat de 12 mois payé chaque mois : +12 mois).
+ * Sinon on retombe sur la fréquence de paiement, comme avant.
+ */
+export function prochaineEcheance(e: { date_echeance: string; periodicite: Periodicite; duree_engagement_mois?: number | null }) {
+  const parFrequence = { mensuel: 1, trimestriel: 3, annuel: 12, unique: 12 }[e.periodicite];
+  return ajouterMois(e.date_echeance, e.duree_engagement_mois ?? parFrequence);
 }
 
 export function fmtDate(iso: string, style: "long" | "court" = "long") {

@@ -15,7 +15,7 @@ export type Resultat = { ok: true } | { ok: false; error: string };
 type Valeurs = {
   nom: string; type: string; periodicite: string; fournisseur: string | null; date_debut: string | null;
   date_echeance: string | null; preavis_valeur: number; preavis_unite: UnitePreavis; preavis_jours: number;
-  tacite_reconduction: boolean; montant: number | null; notes: string | null;
+  tacite_reconduction: boolean; montant: number | null; notes: string | null; duree_engagement_mois: number | null;
 };
 type Lu = { error: string } | { valeurs: Valeurs };
 
@@ -36,6 +36,8 @@ function lire(fd: FormData): Lu {
   const unite = (texte("preavis_unite") || "jours") as UnitePreavis;
   const preavis = texte("preavis_valeur") === "" ? 0 : Number(texte("preavis_valeur"));
   const montant = nombre("montant");
+  const dureeBrute = texte("duree_engagement_mois");
+  const duree = dureeBrute === "" ? null : Number(dureeBrute);
 
   if (!nom) return { error: "Donnez un nom à cette échéance." };
   if (echeance && !dateValide(echeance)) return { error: "La date d'échéance n'est pas valide." };
@@ -43,6 +45,7 @@ function lire(fd: FormData): Lu {
   if (!(UNITES as readonly string[]).includes(unite)) return { error: "Choisissez jours, semaines ou mois pour le préavis." };
   if (!Number.isInteger(preavis) || preavis < 0 || preavis > 999) return { error: "Le préavis doit être un nombre entier, par exemple 30." };
   if (montant !== null && (Number.isNaN(montant) || montant < 0)) return { error: "Le montant doit être un nombre, par exemple 1200 ou 59,90." };
+  if (duree !== null && (!Number.isInteger(duree) || duree < 1 || duree > 120)) return { error: "La durée d'engagement doit être un nombre entier de mois, par exemple 12." };
   if (!(TYPES as readonly string[]).includes(type)) return { error: "Choisissez un type." };
   if (!(PERIODES as readonly string[]).includes(periodicite)) return { error: "Choisissez à quelle fréquence vous payez." };
 
@@ -59,6 +62,7 @@ function lire(fd: FormData): Lu {
       preavis_jours: preavisEnJours(preavis, unite),
       tacite_reconduction: fd.get("tacite_reconduction") === "on",
       montant,
+      duree_engagement_mois: duree,
       notes: texte("notes") || null,
     },
   };
@@ -98,22 +102,18 @@ export async function renouveler(id: string, nouvelleEcheance: string, nouveauMo
   if (nouveauMontant !== null && (!Number.isFinite(nouveauMontant) || nouveauMontant < 0))
     return { ok: false, error: "Le montant doit être un nombre." };
 
+  // Une seule opération côté base (transaction) : historique + nouvelle date, ou rien.
   const supabase = await createClient();
-  const { data } = await supabase.from("elements").select("*").eq("id", id).single<Element>();
-  if (!data) return { ok: false, error: "Cette échéance n'existe plus." };
-
-  const montant = nouveauMontant ?? data.montant;
-  const histo = await supabase.from("renouvellements").insert({
-    element_id: id,
-    ancienne_echeance: data.date_echeance,
-    nouvelle_echeance: nouvelleEcheance,
-    ancien_montant: data.montant,
-    nouveau_montant: montant,
+  const { error } = await supabase.rpc("renouveler_element", {
+    p_id: id,
+    p_nouvelle_echeance: nouvelleEcheance,
+    p_nouveau_montant: nouveauMontant,
   });
-  if (histo.error) return { ok: false, error: "Le renouvellement n'a pas pu être enregistré." };
-
-  const maj = await supabase.from("elements").update({ date_echeance: nouvelleEcheance, montant, statut: "actif" }).eq("id", id);
-  if (maj.error) return { ok: false, error: "Le renouvellement n'a pas pu être enregistré." };
+  if (error) {
+    if (error.code === "P0002") return { ok: false, error: "Cette échéance n'existe plus." };
+    console.error("renouveler_element", error.message);
+    return { ok: false, error: "Le renouvellement n'a pas pu être enregistré. Rien n'a été modifié." };
+  }
   revalidatePath("/");
   return { ok: true };
 }

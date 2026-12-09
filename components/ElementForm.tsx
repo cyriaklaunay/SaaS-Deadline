@@ -11,13 +11,13 @@ import { Infobulle } from "./menus";
 type V = {
   nom: string; fournisseur: string; type: string; periodicite: string;
   date_debut: string; date_echeance: string; preavis_valeur: string; preavis_unite: UnitePreavis;
-  montant: string; tacite: boolean; notes: string;
+  montant: string; tacite: boolean; notes: string; duree: string;
 };
 type Champ = keyof V;
 
 const vide: V = {
   nom: "", fournisseur: "", type: "contrat", periodicite: "annuel",
-  date_debut: "", date_echeance: "", preavis_valeur: "0", preavis_unite: "jours", montant: "", tacite: false, notes: "",
+  date_debut: "", date_echeance: "", preavis_valeur: "0", preavis_unite: "jours", montant: "", tacite: false, notes: "", duree: "",
 };
 
 type Extrait = {
@@ -89,6 +89,7 @@ export default function ElementForm({
           montant: element.montant != null ? String(element.montant).replace(".", ",") : "",
           tacite: element.tacite_reconduction,
           notes: element.notes ?? "",
+          duree: element.duree_engagement_mois != null ? String(element.duree_engagement_mois) : "",
         }
       : vide
   );
@@ -192,6 +193,7 @@ export default function ElementForm({
     fd.set("preavis_valeur", v.preavis_valeur);
     fd.set("preavis_unite", v.preavis_unite);
     fd.set("notes", v.notes);
+    fd.set("duree_engagement_mois", v.duree);
     fd.set("montant", v.montant);
     if (v.tacite) fd.set("tacite_reconduction", "on");
     if (docPath) fd.set("document_path", docPath);
@@ -343,6 +345,14 @@ export default function ElementForm({
           </label>
         </div>
 
+        <label className="block">
+          <Etiquette texte="Durée d'engagement" aide="facultatif" info="La durée du contrat, différente de la façon dont vous payez. Un contrat d'un an payé chaque mois : engagement 12 mois, fréquence « Chaque mois ». Sert à proposer la bonne prochaine date au renouvellement." />
+          <div className="flex items-center gap-3">
+            <input type="number" min={1} max={120} inputMode="numeric" className={`${cls("duree")} !w-28`} value={v.duree} onChange={(e) => maj("duree", e.target.value)} placeholder="12" aria-label="Durée d'engagement en mois" />
+            <span className="text-sm text-muted">mois</span>
+          </div>
+        </label>
+
         <div>
           <Etiquette texte="Préavis" detecte={ia("preavis_valeur")} douteux={dout("preavis_valeur")} info="Délai à respecter avant l'expiration pour résilier ou renégocier. La date limite d'action = expiration moins préavis." />
           <div className="flex flex-wrap items-center gap-3">
@@ -391,7 +401,7 @@ export default function ElementForm({
           </div>
         </label>
         <div>
-          <Etiquette texte="Fréquence" detecte={ia("periodicite")} douteux={dout("periodicite")} />
+          <Etiquette texte="Fréquence" detecte={ia("periodicite")} douteux={dout("periodicite")} info="À quel rythme vous payez. Ce n'est pas la durée du contrat : voir « Durée d'engagement »." />
           <div role="radiogroup" aria-label="Fréquence de paiement" className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             {FREQUENCES.map((f) => {
               const actif = v.periodicite === f.v;

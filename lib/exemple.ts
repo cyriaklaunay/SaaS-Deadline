@@ -1,4 +1,4 @@
-import { dateLimite, fmtDate, joursRestants, libellePreavis, statut, type UnitePreavis } from "./types";
+import { aujourdhuiParis, dateLimite, fmtDate, joursRestants, libellePreavis, statut, type UnitePreavis } from "./types";
 
 // Exemples fictifs pour les pages publiques. Les dates sont calculées à partir
 // d'aujourd'hui, pour que « Dans X jours » et le compteur soient toujours justes.
@@ -15,7 +15,7 @@ export type LigneExemple = {
 };
 
 export function lignesExemple(now = new Date()): LigneExemple[] {
-  const ajd = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const ajd = new Date(aujourdhuiParis(now) + "T00:00:00Z").getTime();
   return MODELES.map((m) => {
     const exp = new Date(ajd + m.expDans * 86_400_000).toISOString().slice(0, 10);
     const limite = dateLimite({ date_echeance: exp, preavis_valeur: m.pv, preavis_unite: m.pu })!;

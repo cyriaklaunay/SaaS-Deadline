@@ -51,7 +51,7 @@ export default function Landing() {
             <Link href="/login?mode=inscription" className="inline-flex items-center gap-2 rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-ink/90">
               Essayer Deadline
             </Link>
-            <a href="#apercu" className="text-base font-medium text-accent underline-offset-4 hover:underline">Voir un exemple</a>
+            <a href="/demo" className="text-base font-medium text-accent underline-offset-4 hover:underline">Essayer la démonstration</a>
           </div>
           <p className="mt-3 text-sm text-muted">Gratuit pendant la phase de test. Il suffit d'un e-mail.</p>
         </section>
