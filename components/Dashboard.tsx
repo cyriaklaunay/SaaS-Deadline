@@ -193,7 +193,7 @@ export default function Dashboard({
 
       <main className="mx-auto max-w-7xl px-4 pb-24 pt-8 sm:px-6 sm:pt-10">
         {elements.length === 0 ? (
-          <Accueil onAjouter={() => setOuvert({ k: "ajout" })} />
+          <Accueil onAjouter={() => setOuvert({ k: "ajout" })} onImporter={() => setOuvert({ k: "parametres" })} />
         ) : (
           <>
             <div className="max-w-3xl">
@@ -584,7 +584,7 @@ function Rangee({
   );
 }
 
-function Accueil({ onAjouter }: { onAjouter: () => void }) {
+function Accueil({ onAjouter, onImporter }: { onAjouter: () => void; onImporter: () => void }) {
   const etapes = [
     { t: "Déposez un document", d: "Un contrat, une assurance, une facture d'abonnement : n'importe quel PDF, même scanné." },
     { t: "Vérifiez les dates", d: "Deadline repère l'échéance, le préavis et le montant, et signale ce qu'il n'a pas trouvé. Vous corrigez si besoin." },
@@ -605,11 +605,19 @@ function Accueil({ onAjouter }: { onAjouter: () => void }) {
           </li>
         ))}
       </ol>
-      <div className="mt-9 flex flex-wrap items-center gap-3">
-        <button onClick={onAjouter} className="inline-flex items-center gap-2 rounded-lg bg-ink px-5 py-3 font-semibold text-white hover:bg-ink/90">
-          <Icon name="plus" size={18} /> Ajouter une échéance
-        </button>
-        <span className="text-sm text-muted">Vous avez déjà un tableau Excel ? Importez-le depuis le menu de votre compte.</span>
+      <p className="mt-9 text-sm font-medium">Comment voulez-vous commencer ?</p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-3">
+        {[
+          { icone: "file", t: "Déposer un PDF", d: "Contrat, assurance, facture : Deadline lit les dates et vous les fait vérifier.", f: onAjouter },
+          { icone: "plus", t: "Saisir à la main", d: "Vous connaissez la date : renseignez-la en quelques champs.", f: onAjouter },
+          { icone: "upload", t: "Importer un tableau", d: "Vous avez déjà un fichier Excel ? Enregistrez-le en CSV et importez-le.", f: onImporter },
+        ].map((c) => (
+          <button key={c.t} onClick={c.f} className="rounded-2xl border border-line bg-surface p-4 text-left transition-colors hover:border-accent hover:bg-accent-soft/40">
+            <span className="grid size-9 place-items-center rounded-lg bg-paper text-accent"><Icon name={c.icone as "file" | "plus" | "upload"} size={18} /></span>
+            <span className="mt-3 block font-medium">{c.t}</span>
+            <span className="mt-1 block text-sm text-muted">{c.d}</span>
+          </button>
+        ))}
       </div>
     </div>
   );

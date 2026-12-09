@@ -2,6 +2,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { Resend } from "resend";
+import { createClient as createAdmin } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import {
   PALIERS_DISPONIBLES, PERIODES, STATUTS, TYPES, UNITES, dateLimite, dateValide, estActif, joursRestants,
@@ -141,6 +142,41 @@ export async function deconnexion() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   redirect("/login");
+}
+
+/**
+ * Supprime le compte de l'utilisateur connecté : ses documents PDF, puis le compte lui-même.
+ * Les échéances, l'historique et les réglages partent avec lui (suppression en cascade côté base).
+ * L'identité vient de la session, jamais d'un paramètre : on ne peut supprimer que son propre compte.
+ */
+export async function supprimerCompte(confirmation: string): Promise<Resultat> {
+  if (confirmation.trim().toUpperCase() !== "SUPPRIMER") return { ok: false, error: "Tapez SUPPRIMER pour confirmer." };
+  const supabase = await createClient();
+  const { data: auth } = await supabase.auth.getUser();
+  if (!auth.user) return { ok: false, error: "Votre session a expiré. Reconnectez-vous." };
+  if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
+    return { ok: false, error: "La suppression n'est pas disponible sur ce site pour le moment (clé de service absente)." };
+
+  const echec = { ok: false, error: "La suppression a échoué. Rien d'irréversible n'a été fait : réessayez dans un instant." } as const;
+  const admin = createAdmin(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY);
+  const dossier = auth.user.id;
+
+  // 1) Les documents PDF (un dossier par utilisateur).
+  for (let tour = 0; tour < 50; tour++) {
+    const liste = await admin.storage.from("documents").list(dossier, { limit: 100 });
+    if (liste.error) { console.error("supprimerCompte liste", liste.error.message); return echec; }
+    const fichiers = (liste.data ?? []).filter((f) => f.name);
+    if (fichiers.length === 0) break;
+    const retrait = await admin.storage.from("documents").remove(fichiers.map((f) => `${dossier}/${f.name}`));
+    if (retrait.error) { console.error("supprimerCompte retrait", retrait.error.message); return echec; }
+  }
+
+  // 2) Le compte : échéances, historique, réglages et rappels partent en cascade.
+  const suppression = await admin.auth.admin.deleteUser(dossier);
+  if (suppression.error) { console.error("supprimerCompte compte", suppression.error.message); return echec; }
+
+  await supabase.auth.signOut();
+  redirect("/");
 }
 
 // ---------- Rappels ----------

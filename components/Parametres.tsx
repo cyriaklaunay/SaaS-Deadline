@@ -1,6 +1,6 @@
 "use client";
 import { useState, useTransition } from "react";
-import { enregistrerReglages, envoyerEmailTest, importerLignes } from "@/app/(app)/actions";
+import { enregistrerReglages, envoyerEmailTest, importerLignes, supprimerCompte } from "@/app/(app)/actions";
 import { importerCsv, MAX_LIGNES_IMPORT, type ResultatImport } from "@/lib/csv";
 import { PALIERS_DISPONIBLES, fmtDate, fmtEur, type Reglages } from "@/lib/types";
 import { Icon } from "./icons";
@@ -25,6 +25,9 @@ export default function Parametres({
   const [erreur, setErreur] = useState("");
   const [info, setInfo] = useState("");
   const [envoi, demarrer] = useTransition();
+  const [confirmation, setConfirmation] = useState("");
+  const [erreurSuppression, setErreurSuppression] = useState("");
+  const [suppressionEnCours, demarrerSuppression] = useTransition();
 
   const [analyse, setAnalyse] = useState<ResultatImport | null>(null);
   const [nomFichier, setNomFichier] = useState("");
@@ -197,6 +200,35 @@ export default function Parametres({
           )}
         </div>
       </section>
+
+      <details className="rounded-2xl border border-line p-4">
+        <summary className="cursor-pointer text-sm font-medium">Supprimer mon compte</summary>
+        <div className="mt-3 space-y-3 text-sm">
+          <p className="text-muted">
+            Supprime définitivement votre compte, toutes vos échéances, leur historique et vos documents PDF. Cette action est irréversible.
+            Pensez à télécharger vos données avant (bouton « Exporter » ci-dessus).
+          </p>
+          <label className="block">
+            <span className="mb-1.5 block font-medium">Pour confirmer, tapez SUPPRIMER</span>
+            <input
+              value={confirmation} onChange={(e) => setConfirmation(e.target.value)} autoComplete="off"
+              className="w-full max-w-xs rounded-lg border border-line bg-surface px-3 py-2.5 outline-none focus:border-late focus:ring-2 focus:ring-late/20"
+            />
+          </label>
+          {erreurSuppression && <p role="alert" className="text-late">{erreurSuppression}</p>}
+          <button
+            disabled={suppressionEnCours || confirmation.trim().toUpperCase() !== "SUPPRIMER"}
+            onClick={() => demarrerSuppression(async () => {
+              setErreurSuppression("");
+              const r = await supprimerCompte(confirmation);
+              if (r && !r.ok) setErreurSuppression(r.error);
+            })}
+            className="rounded-lg bg-late px-5 py-2.5 font-semibold text-white hover:bg-late/90 disabled:opacity-40"
+          >
+            {suppressionEnCours ? "Suppression…" : "Supprimer définitivement mon compte"}
+          </button>
+        </div>
+      </details>
 
       <div className="flex justify-end border-t border-line pt-5">
         <button onClick={onClose} className="rounded-xl border border-line px-5 py-2.5 text-sm font-medium hover:bg-paper">Fermer</button>

@@ -40,10 +40,10 @@ const PARTIES = [
     t: "Vos droits",
     p: [
       "Exporter : « Rappels et données » vous permet de télécharger toutes vos échéances au format CSV.",
-      "Supprimer : supprimer une échéance supprime aussi son document et son historique.",
+      "Supprimer : supprimer une échéance supprime aussi son document et son historique. Pour tout effacer, « Rappels et données » contient « Supprimer mon compte » : votre compte, vos échéances, votre historique et vos documents sont alors effacés définitivement.",
       CONTACT_EMAIL
-        ? `Pour supprimer votre compte ou poser une question, écrivez à ${CONTACT_EMAIL}.`
-        : "Pour supprimer votre compte ou poser une question, contactez la personne qui vous a invité à tester Deadline.",
+        ? `Pour poser une question, écrivez à ${CONTACT_EMAIL}.`
+        : "Pour poser une question, contactez la personne qui vous a invité à tester Deadline.",
     ],
   },
 ];
