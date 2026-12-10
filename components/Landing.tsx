@@ -2,6 +2,7 @@ import Link from "next/link";
 import { Icon, Logo } from "./icons";
 import { lignesExemple } from "@/lib/exemple";
 import { CONTACT_EMAIL } from "@/lib/site";
+import { SITE_URL } from "@/lib/url";
 
 // Données fictives, uniquement pour illustrer l'écran.
 const TONS = {
@@ -32,8 +33,21 @@ export default function Landing() {
     { l: "Dépenses annuelles", v: eur(total), d: "récurrentes, par an", ton: "" },
     { l: "Reconductions tacites", v: String(LIGNES.filter((l) => l.tacite).length), d: "se renouvellent sans action", ton: "" },
   ];
+  const donneesStructurees = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Deadline",
+    url: SITE_URL,
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    inLanguage: "fr",
+    description:
+      "Logiciel en ligne de suivi des échéances de contrats, assurances, licences et abonnements pour TPE et PME : lecture automatique des PDF, date limite de résiliation, rappels par e-mail.",
+    offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
+  };
   return (
     <div className="min-h-dvh">
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesStructurees) }} />
       <header className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 sm:gap-3 sm:px-6">
         <Logo className="text-ink !text-xl sm:!text-2xl" />
         <nav className="ml-auto flex items-center gap-1 sm:gap-2">
