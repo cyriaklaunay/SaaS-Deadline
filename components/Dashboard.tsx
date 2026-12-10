@@ -7,6 +7,7 @@ import {
   type Historique, type Item, type Reglages, type StatutElement, type Tone, type TypeElement,
 } from "@/lib/types";
 import { changerStatut } from "@/app/(app)/actions";
+import { CONTACT_EMAIL } from "@/lib/site";
 import { Icon, Logo, type IconName } from "./icons";
 import Modal from "./Modal";
 import ElementForm from "./ElementForm";
@@ -85,7 +86,7 @@ export default function Dashboard({
     archives: lignes.filter((l) => !estActif(l.e)).length,
   };
   const VUES: { v: Vue; l: string }[] = [
-    { v: "tous", l: "En cours" },
+    { v: "tous", l: "Actifs" },
     { v: "negociation", l: "En négociation" },
     { v: "archives", l: "Résiliés et archivés" },
     { v: "traiter", l: "À traiter sous 30 jours" },
@@ -177,7 +178,17 @@ export default function Dashboard({
             {demo ? (
               <Link href="/login?mode=inscription" className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink/90">Créer mon compte</Link>
             ) : (
-              <MenuCompte email={email} onParametres={() => setOuvert({ k: "parametres" })} />
+              <>
+                {CONTACT_EMAIL && (
+                  <a
+                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Mon avis sur Deadline")}`}
+                    className="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface hover:text-ink sm:block"
+                  >
+                    Donner mon avis
+                  </a>
+                )}
+                <MenuCompte email={email} onParametres={() => setOuvert({ k: "parametres" })} />
+              </>
             )}
           </div>
         </div>

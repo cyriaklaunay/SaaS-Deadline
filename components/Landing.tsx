@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { Icon, Logo } from "./icons";
 import { lignesExemple } from "@/lib/exemple";
+import { CONTACT_EMAIL } from "@/lib/site";
 
 // Données fictives, uniquement pour illustrer l'écran.
 const TONS = {
@@ -36,6 +37,7 @@ export default function Landing() {
       <header className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
         <Logo className="text-ink" />
         <nav className="ml-auto flex items-center gap-2">
+          <Link href="/demo" className="hidden rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface sm:block">Démonstration</Link>
           <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface">Se connecter</Link>
           <Link href="/login?mode=inscription" className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink/90">Essayer Deadline</Link>
         </nav>
@@ -45,15 +47,15 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pt-16">
           <h1 className="max-w-3xl font-display text-4xl leading-[1.1] sm:text-6xl">Une échéance oubliée coûte plus cher qu'un rappel.</h1>
           <p className="mt-5 max-w-2xl text-lg text-muted sm:text-xl">
-            Contrats, assurances, licences, abonnements : rassemblez toutes vos dates au même endroit. Deadline calcule la date limite pour résilier ou renégocier, et vous la montre avant qu'il ne soit trop tard.
+            Déposez un contrat en PDF : Deadline lit la date d'expiration, le préavis et le montant à votre place, puis calcule la date limite pour résilier ou renégocier. Plus besoin de tout saisir à la main.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link href="/login?mode=inscription" className="inline-flex items-center gap-2 rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-ink/90">
               Essayer Deadline
             </Link>
-            <a href="/demo" className="text-base font-medium text-accent underline-offset-4 hover:underline">Essayer la démonstration</a>
+            <a href="/demo" className="inline-flex items-center gap-2 rounded-xl bg-surface px-6 py-3.5 text-base font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
           </div>
-          <p className="mt-3 text-sm text-muted">Gratuit pendant la phase de test. Il suffit d'un e-mail.</p>
+          <p className="mt-3 text-sm text-muted">Gratuit pendant la phase de test. La démonstration s'ouvre sans inscription.</p>
         </section>
 
         <section id="apercu" aria-labelledby="t-apercu" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -151,6 +153,7 @@ export default function Landing() {
           <Logo className="!text-lg text-ink" />
           <span>Deadline est en phase de test.</span>
           <Link href="/confidentialite" className="ml-auto hover:text-ink">Confidentialité</Link>
+          {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>}
           <Link href="/login" className="hover:text-ink">Se connecter</Link>
         </div>
       </footer>
