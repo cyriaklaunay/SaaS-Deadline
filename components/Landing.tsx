@@ -34,12 +34,12 @@ export default function Landing() {
   ];
   return (
     <div className="min-h-dvh">
-      <header className="mx-auto flex max-w-6xl items-center gap-3 px-4 py-4 sm:px-6">
-        <Logo className="text-ink" />
-        <nav className="ml-auto flex items-center gap-2">
+      <header className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 sm:gap-3 sm:px-6">
+        <Logo className="text-ink !text-xl sm:!text-2xl" />
+        <nav className="ml-auto flex items-center gap-1 sm:gap-2">
           <Link href="/demo" className="hidden rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface sm:block">Démonstration</Link>
-          <Link href="/login" className="rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface">Se connecter</Link>
-          <Link href="/login?mode=inscription" className="rounded-lg bg-ink px-4 py-2 text-sm font-semibold text-white hover:bg-ink/90">Essayer Deadline</Link>
+          <Link href="/login" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-surface sm:px-3">Se connecter</Link>
+          <Link href="/login?mode=inscription" className="whitespace-nowrap rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-ink/90 sm:px-4">Essayer<span className="hidden sm:inline">&nbsp;Deadline</span></Link>
         </nav>
       </header>
 
