@@ -1,6 +1,6 @@
 import {
   STATUT_LABELS, STATUTS, TYPES, TYPE_LABELS, PERIODE_LABELS, UNITES,
-  coutAnnuel, dateLimite, dateValide, libellePreavis,
+  coutAnnuel, dateLimite, datePlausible, dateValide, libellePreavis,
   type Element, type Periodicite, type StatutElement, type TypeElement, type UnitePreavis,
 } from "./types";
 
@@ -159,6 +159,10 @@ export function normaliserLigne(c: Record<string, string>): { ok: true; ligne: L
   const debutBrut = (c.debut ?? "").trim();
   const debut = debutBrut ? lireDate(debutBrut) : null;
   if (debutBrut && !debut) return { ok: false, message: `date de début illisible (« ${debutBrut} »), utilisez JJ/MM/AAAA` };
+
+  if (echeance && !datePlausible(echeance)) return { ok: false, message: `date d'échéance invraisemblable (« ${echeanceBrute} »), vérifiez l'année` };
+  if (debut && !datePlausible(debut)) return { ok: false, message: `date de début invraisemblable (« ${debutBrut} »), vérifiez l'année` };
+  if (echeance && debut && debut > echeance) return { ok: false, message: "la date de début est après la date d'expiration" };
 
   const montantBrut = (c.montant ?? "").trim();
   const montant = montantBrut ? lireMontant(montantBrut) : null;

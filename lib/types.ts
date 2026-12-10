@@ -111,6 +111,11 @@ export function coutAnnuel(e: Pick<Element, "montant" | "periodicite">) {
 const parse = (iso: string) => new Date(iso + "T00:00:00Z");
 const fmt = (d: Date) => d.toISOString().slice(0, 10);
 
+/** Une date saisie à la main doit tomber dans une plage crédible (évite 0026 ou 2262 par faute de frappe). */
+export function datePlausible(iso: string) {
+  return dateValide(iso) && iso >= "1990-01-01" && iso <= "2100-12-31";
+}
+
 /** true si la chaîne est une vraie date AAAA-MM-JJ (refuse 2026-02-31). */
 export function dateValide(iso: string) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(iso)) return false;

@@ -106,7 +106,13 @@ export default function ElementForm({
   const [survol, setSurvol] = useState(false);
   const [envoi, demarrer] = useTransition();
 
-  const maj = (k: Champ, val: string | boolean) => setV((p) => ({ ...p, [k]: val }));
+  // Le document ne mentionnait pas de préavis : tant que l'utilisateur ne l'a pas renseigné (ou n'a pas confirmé
+  // « pas de préavis »), on n'enregistre pas, pour ne pas faire passer un préavis inconnu pour un préavis de 0 jour.
+  const [preavisAConfirmer, setPreavisAConfirmer] = useState(false);
+  const maj = (k: Champ, val: string | boolean) => {
+    if (k === "preavis_valeur" || k === "preavis_unite") setPreavisAConfirmer(false);
+    setV((p) => ({ ...p, [k]: val }));
+  };
   const ia = (k: Champ) => detectes.has(k) && !incertains.has(k);
   const dout = (k: Champ) => incertains.has(k);
   const cls = (k: Champ) =>
@@ -172,6 +178,7 @@ export default function ElementForm({
       setIncertains(doutes);
       setAbsents(absentsLus);
       setEstimee(Boolean(j.echeance_estimee));
+      setPreavisAConfirmer(x.preavis_valeur === null);
       setEtat("lu");
       setMessage("");
     } catch {
@@ -183,6 +190,8 @@ export default function ElementForm({
   function envoyer(e: React.FormEvent) {
     e.preventDefault();
     setErreur("");
+    if (preavisAConfirmer) return setErreur("Le document ne mentionne pas de préavis : indiquez-le, ou confirmez qu'il n'y en a pas.");
+    if (v.date_debut && v.date_echeance && v.date_debut > v.date_echeance) return setErreur("La date de début doit être avant la date d'expiration.");
     const fd = new FormData();
     fd.set("nom", v.nom);
     fd.set("fournisseur", v.fournisseur);
@@ -376,6 +385,14 @@ export default function ElementForm({
               })}
             </div>
           </div>
+          {preavisAConfirmer && (
+            <div role="alert" className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg bg-near-soft px-3 py-2.5 text-sm text-near">
+              <span className="min-w-0 flex-1">Le document ne mentionne pas de préavis. Indiquez-le, ou confirmez qu'il n'y en a pas.</span>
+              <button type="button" onClick={() => { setPreavisAConfirmer(false); setV((p) => ({ ...p, preavis_valeur: "0" })); }} className="shrink-0 rounded-lg bg-surface px-3 py-1.5 font-medium text-ink ring-1 ring-line hover:bg-paper">
+                Il n'y a pas de préavis
+              </button>
+            </div>
+          )}
           <span className="mt-1.5 block text-xs text-muted">Combien de temps avant l'échéance faut-il prévenir ? Laissez 0 s'il n'y a pas de préavis.</span>
         </div>
 

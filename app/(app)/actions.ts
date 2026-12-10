@@ -5,10 +5,12 @@ import { Resend } from "resend";
 import { createClient as createAdmin } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
 import {
-  PALIERS_DISPONIBLES, PERIODES, STATUTS, TYPES, UNITES, dateLimite, dateValide, estActif, joursRestants,
+  PALIERS_DISPONIBLES, PERIODES, STATUTS, TYPES, UNITES, dateLimite, datePlausible, dateValide, estActif, joursRestants,
   preavisEnJours, type Element, type StatutElement, type UnitePreavis,
 } from "@/lib/types";
 import { MAX_LIGNES_IMPORT, type LigneImport } from "@/lib/csv";
+import { toutLire } from "@/lib/pagination";
+import { nettoyerDocumentsOrphelins } from "@/lib/documents";
 import { construireEmail } from "@/lib/mail";
 
 export type Resultat = { ok: true } | { ok: false; error: string };
@@ -41,8 +43,9 @@ function lire(fd: FormData): Lu {
   const duree = dureeBrute === "" ? null : Number(dureeBrute);
 
   if (!nom) return { error: "Donnez un nom à cette échéance." };
-  if (echeance && !dateValide(echeance)) return { error: "La date d'échéance n'est pas valide." };
-  if (debut && !dateValide(debut)) return { error: "La date de début n'est pas valide." };
+  if (echeance && !datePlausible(echeance)) return { error: "La date d'expiration n'est pas valide (vérifiez l'année)." };
+  if (debut && !datePlausible(debut)) return { error: "La date de début n'est pas valide (vérifiez l'année)." };
+  if (echeance && debut && debut > echeance) return { error: "La date de début doit être avant la date d'expiration." };
   if (!(UNITES as readonly string[]).includes(unite)) return { error: "Choisissez jours, semaines ou mois pour le préavis." };
   if (!Number.isInteger(preavis) || preavis < 0 || preavis > 999) return { error: "Le préavis doit être un nombre entier, par exemple 30." };
   if (montant !== null && (Number.isNaN(montant) || montant < 0)) return { error: "Le montant doit être un nombre, par exemple 1200 ou 59,90." };
@@ -84,6 +87,7 @@ export async function ajouterElement(fd: FormData): Promise<Resultat> {
   if (!cheminValide(document_path, auth.user.id)) return { ok: false, error: "Document non valide. Importez-le à nouveau." };
   const { error } = await supabase.from("elements").insert({ ...lu.valeurs, document_path });
   if (error) return { ok: false, error: "L'enregistrement a échoué. Réessayez dans un instant." };
+  await nettoyerDocumentsOrphelins(supabase, auth.user.id);
   revalidatePath("/");
   return { ok: true };
 }
@@ -92,8 +96,10 @@ export async function modifierElement(id: string, fd: FormData): Promise<Resulta
   const lu = lire(fd);
   if ("error" in lu) return { ok: false, error: lu.error };
   const supabase = await createClient();
-  const { error } = await supabase.from("elements").update(lu.valeurs).eq("id", id);
+  const { data, error } = await supabase.from("elements").update(lu.valeurs).eq("id", id).select("id");
   if (error) return { ok: false, error: "La modification a échoué. Réessayez dans un instant." };
+  // Aucune ligne modifiée : l'échéance a été supprimée entre-temps (ou n'est pas à vous). Ne pas annoncer un succès.
+  if (!data || data.length === 0) return { ok: false, error: "Cette échéance n'existe plus. Rechargez la page." };
   revalidatePath("/");
   return { ok: true };
 }
@@ -122,18 +128,26 @@ export async function renouveler(id: string, nouvelleEcheance: string, nouveauMo
 export async function changerStatut(id: string, statut: StatutElement): Promise<Resultat> {
   if (!(STATUTS as readonly string[]).includes(statut)) return { ok: false, error: "Statut inconnu." };
   const supabase = await createClient();
-  const { error } = await supabase.from("elements").update({ statut }).eq("id", id);
+  const { data, error } = await supabase.from("elements").update({ statut }).eq("id", id).select("id");
   if (error) return { ok: false, error: "Le changement a échoué. Réessayez dans un instant." };
+  if (!data || data.length === 0) return { ok: false, error: "Cette échéance n'existe plus. Rechargez la page." };
   revalidatePath("/");
   return { ok: true };
 }
 
 export async function supprimer(id: string): Promise<Resultat> {
   const supabase = await createClient();
-  const { data } = await supabase.from("elements").select("document_path").eq("id", id).single();
-  if (data?.document_path) await supabase.storage.from("documents").remove([data.document_path]);
-  const { error } = await supabase.from("elements").delete().eq("id", id);
+  const lecture = await supabase.from("elements").select("document_path").eq("id", id).maybeSingle();
+  if (lecture.error) return { ok: false, error: "La suppression a échoué. Réessayez dans un instant." };
+  if (!lecture.data) return { ok: false, error: "Cette échéance n'existe plus. Rechargez la page." };
+  // L'échéance d'abord, le document ensuite : si la suppression échoue, rien n'est perdu.
+  const { data, error } = await supabase.from("elements").delete().eq("id", id).select("id");
   if (error) return { ok: false, error: "La suppression a échoué. Réessayez dans un instant." };
+  if (!data || data.length === 0) return { ok: false, error: "Cette échéance n'existe plus. Rechargez la page." };
+  if (lecture.data.document_path) {
+    const retrait = await supabase.storage.from("documents").remove([lecture.data.document_path]);
+    if (retrait.error) console.error("supprimer: document non retiré", retrait.error.message); // nettoyé plus tard comme orphelin
+  }
   revalidatePath("/");
   return { ok: true };
 }
@@ -157,23 +171,24 @@ export async function supprimerCompte(confirmation: string): Promise<Resultat> {
   if (!process.env.SUPABASE_SERVICE_ROLE_KEY)
     return { ok: false, error: "La suppression n'est pas disponible sur ce site pour le moment (clé de service absente)." };
 
-  const echec = { ok: false, error: "La suppression a échoué. Rien d'irréversible n'a été fait : réessayez dans un instant." } as const;
+  const echecDocuments = { ok: false, error: "La suppression a échoué en cours de route : certains de vos documents ont peut-être déjà été supprimés, mais votre compte existe toujours. Réessayez : la suppression reprendra là où elle s'est arrêtée." } as const;
+  const echecCompte = { ok: false, error: "Vos documents ont été supprimés, mais le compte n'a pas pu l'être. Réessayez dans un instant." } as const;
   const admin = createAdmin(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY);
   const dossier = auth.user.id;
 
   // 1) Les documents PDF (un dossier par utilisateur).
   for (let tour = 0; tour < 50; tour++) {
     const liste = await admin.storage.from("documents").list(dossier, { limit: 100 });
-    if (liste.error) { console.error("supprimerCompte liste", liste.error.message); return echec; }
+    if (liste.error) { console.error("supprimerCompte liste", liste.error.message); return echecDocuments; }
     const fichiers = (liste.data ?? []).filter((f) => f.name);
     if (fichiers.length === 0) break;
     const retrait = await admin.storage.from("documents").remove(fichiers.map((f) => `${dossier}/${f.name}`));
-    if (retrait.error) { console.error("supprimerCompte retrait", retrait.error.message); return echec; }
+    if (retrait.error) { console.error("supprimerCompte retrait", retrait.error.message); return echecDocuments; }
   }
 
   // 2) Le compte : échéances, historique, réglages et rappels partent en cascade.
   const suppression = await admin.auth.admin.deleteUser(dossier);
-  if (suppression.error) { console.error("supprimerCompte compte", suppression.error.message); return echec; }
+  if (suppression.error) { console.error("supprimerCompte compte", suppression.error.message); return echecCompte; }
 
   await supabase.auth.signOut();
   redirect("/");
@@ -201,8 +216,13 @@ export async function envoyerEmailTest(): Promise<Resultat> {
   const email = auth.user?.email;
   if (!email) return { ok: false, error: "Votre session a expiré. Reconnectez-vous." };
 
-  const { data } = await supabase.from("elements").select("*");
-  const prochaines = ((data ?? []) as Element[])
+  let tous: Element[];
+  try {
+    tous = (await toutLire((de, a) => supabase.from("elements").select("*").order("id").range(de, a))) as Element[];
+  } catch {
+    return { ok: false, error: "Vos échéances n'ont pas pu être lues. Réessayez dans un instant." };
+  }
+  const prochaines = tous
     .filter((e) => estActif(e) && dateLimite(e))
     .map((e) => ({ e, limite: dateLimite(e)!, jours: joursRestants(dateLimite(e)!) }))
     .filter((x) => x.jours >= 0)
@@ -240,8 +260,9 @@ export async function importerLignes(lignes: LigneImport[]): Promise<ResultatImp
       (STATUTS as readonly string[]).includes(l.statut) &&
       (UNITES as readonly string[]).includes(l.preavis_unite) &&
       Number.isInteger(l.preavis_valeur) && l.preavis_valeur >= 0 && l.preavis_valeur <= 999 &&
-      (l.date_echeance === null || dateValide(l.date_echeance)) &&
-      (l.date_debut === null || dateValide(l.date_debut)) &&
+      (l.date_echeance === null || datePlausible(l.date_echeance)) &&
+      (l.date_debut === null || datePlausible(l.date_debut)) &&
+      !(l.date_echeance && l.date_debut && l.date_debut > l.date_echeance) &&
       (l.montant === null || (Number.isFinite(l.montant) && l.montant >= 0));
     if (!ok) return { ok: false, error: "Le fichier contient des données non valides. Rechargez-le." };
     propres.push({
@@ -255,9 +276,14 @@ export async function importerLignes(lignes: LigneImport[]): Promise<ResultatImp
   }
 
   const supabase = await createClient();
-  const { data: existants } = await supabase.from("elements").select("nom, fournisseur, date_echeance");
+  let existants: { nom: string; fournisseur: string | null; date_echeance: string | null }[];
+  try {
+    existants = await toutLire((de, a) => supabase.from("elements").select("id, nom, fournisseur, date_echeance").order("id").range(de, a));
+  } catch {
+    return { ok: false, error: "L'import n'a pas pu vérifier les doublons. Rien n'a été enregistré : réessayez." };
+  }
   const cle = (nom: string, f: string | null, d: string | null) => `${nom.toLowerCase()}|${(f ?? "").toLowerCase()}|${d ?? ""}`;
-  const vus = new Set((existants ?? []).map((e) => cle(e.nom, e.fournisseur, e.date_echeance)));
+  const vus = new Set(existants.map((e) => cle(e.nom, e.fournisseur, e.date_echeance)));
   const nouvelles = propres.filter((l) => {
     const k = cle(l.nom, l.fournisseur, l.date_echeance);
     if (vus.has(k)) return false;

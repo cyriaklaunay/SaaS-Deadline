@@ -45,6 +45,7 @@ create table public.rappels_envoyes (
   echeance date not null,
   palier int not null,
   envoye_le timestamptz not null default now(),
+  statut text not null default 'envoye' check (statut in ('en_cours','envoye')),
   primary key (element_id, echeance, palier)
 );
 
@@ -78,3 +79,5 @@ create policy "documents: suppression propriétaire" on storage.objects
   for delete using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- Fonction renouveler_element : voir migration-v5.sql
+
+-- Quota d'analyses de PDF et statut des rappels : voir migration-v5-2.sql

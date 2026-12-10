@@ -13,6 +13,14 @@ const TON_PASTILLE = {
   idle: "bg-white/10 text-white/80",
 } as const;
 
+function traduireOubli(message: string) {
+  const m = message.toLowerCase();
+  if (m.includes("seconds") || m.includes("after")) return "Patientez quelques secondes avant de refaire une demande.";
+  if (m.includes("rate limit") || m.includes("too many")) return "Trop de demandes pour le moment. Patientez environ une heure avant de réessayer.";
+  if (m.includes("valid") && m.includes("email")) return "Cette adresse e-mail n'est pas valide.";
+  return "Le message n'a pas pu être envoyé. Réessayez dans quelques minutes.";
+}
+
 function traduire(message: string) {
   const m = message.toLowerCase();
   if (m.includes("invalid login")) return "E-mail ou mot de passe incorrect.";
@@ -48,8 +56,11 @@ export default function LoginPage() {
     setEnvoi(true);
     const supabase = createClient();
     if (mode === "oubli") {
-      await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/nouveau-mot-de-passe` });
+      const { error: erreurOubli } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: `${window.location.origin}/auth/callback?next=/nouveau-mot-de-passe` });
       setEnvoi(false);
+      // Une demande refusée (limite d'envois, panne d'e-mail) ne doit pas être présentée comme un succès.
+      // Un compte inconnu, lui, ne produit pas d'erreur : le message reste identique pour ne pas révéler les inscrits.
+      if (erreurOubli) return setErreur(traduireOubli(erreurOubli.message));
       // Même message que le compte existe ou non : on ne révèle pas quelles adresses sont inscrites.
       return setInfo("Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d'être envoyé. Pensez à regarder vos courriers indésirables.");
     }
