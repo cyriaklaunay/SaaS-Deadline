@@ -7,7 +7,7 @@ import {
   type Historique, type Item, type Reglages, type StatutElement, type Tone, type TypeElement,
 } from "@/lib/types";
 import { changerStatut } from "@/app/(app)/actions";
-import { Icon, Logo } from "./icons";
+import { Icon, Logo, type IconName } from "./icons";
 import Modal from "./Modal";
 import ElementForm from "./ElementForm";
 import Fiche from "./Fiche";
@@ -196,28 +196,41 @@ export default function Dashboard({
           <Accueil onAjouter={() => setOuvert({ k: "ajout" })} onImporter={() => setOuvert({ k: "parametres" })} />
         ) : (
           <>
-            <div className="max-w-3xl">
-              <h1 className="font-display text-3xl leading-tight sm:text-4xl">{titre}</h1>
+            <h1 className="font-display text-3xl leading-tight sm:text-4xl">Tableau de bord</h1>
+
+            {aTraiter.length > 0 ? (
+              <div role="status" className={`mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 rounded-2xl px-4 py-3 ring-1 ${enRetard > 0 ? "bg-late-soft ring-late/20" : "bg-soon-soft ring-soon/20"}`}>
+                <Icon name="alert" size={20} className={enRetard > 0 ? "text-late" : "text-soon"} />
+                <p className="min-w-0 flex-1 text-sm">
+                  <span className="font-semibold">{titre}.</span>{" "}
+                  {enRetard > 0 && <span className="font-medium text-late">{enRetard} en retard. </span>}
+                  {prochaine && prochaine.limite && (
+                    <>Prochaine date limite : <span className="font-medium">{prochaine.e.nom}</span>, le {fmtDate(prochaine.limite)}.</>
+                  )}
+                </p>
+                <button onClick={() => setVue("traiter")} className="rounded-lg bg-surface px-3 py-1.5 text-sm font-medium ring-1 ring-line hover:bg-paper">Voir</button>
+              </div>
+            ) : (
               <p className="mt-2 text-muted">
-                {enRetard > 0 && <span className="font-medium text-late">{enRetard} en retard. </span>}
+                {titre}.{" "}
                 {prochaine && prochaine.limite && (
                   <>Prochaine date limite : <span className="font-medium text-ink">{prochaine.e.nom}</span>, le {fmtDate(prochaine.limite)}.</>
                 )}
               </p>
-            </div>
+            )}
 
             <section aria-label="Indicateurs" className="mt-7 grid grid-cols-2 gap-3 lg:grid-cols-4">
-              <Indicateur label="Échéances actives" valeur={String(suivies.length)} detail="en cours ou en négociation" onClick={() => setVue("tous")} />
+              <Indicateur icone="calendar" label="Échéances actives" valeur={String(suivies.length)} detail="en cours ou en négociation" onClick={() => setVue("tous")} />
               <Indicateur
-                label="À traiter sous 30 jours" valeur={String(aTraiter.length)} ton={aTraiter.length > 0 ? "soon" : undefined}
+                icone="alert" label="À traiter sous 30 jours" valeur={String(aTraiter.length)} ton={aTraiter.length > 0 ? "soon" : undefined}
                 detail={enRetard > 0 ? `dont ${enRetard} en retard` : "date limite proche"} onClick={() => setVue("traiter")}
               />
               <Indicateur
-                label="Dépenses annuelles" valeur={total > 0 ? fmtEur(total) : "—"}
+                icone="wallet" label="Dépenses annuelles" valeur={total > 0 ? fmtEur(total) : "—"}
                 detail={total > 0 ? `récurrentes, ${fmtEur(total / 12)} par mois` : "ajoutez des montants"}
               />
               <Indicateur
-                label="Reconductions tacites" valeur={String(tacites.length)}
+                icone="refresh" label="Reconductions tacites" valeur={String(tacites.length)}
                 detail="se renouvellent sans action" onClick={() => setVue("tacite")}
               />
             </section>
@@ -310,7 +323,7 @@ export default function Dashboard({
                         {g.titre === "Sans échéance" && (
                           <p className="mb-2 text-sm text-muted">Pas de date : aucun rappel. Ajoutez une date d'expiration avec « Modifier » pour être prévenu.</p>
                         )}
-                        <ul className="divide-y divide-line rounded-2xl bg-surface ring-1 ring-line">
+                        <ul className="divide-y divide-line rounded-2xl bg-surface ring-1 ring-line shadow-[0_1px_2px_rgba(17,27,48,0.05)]">
                           {g.items.map((l) => (
                             <Rangee
                               key={l.e.id}
@@ -336,7 +349,7 @@ export default function Dashboard({
                       {parFournisseur.slice(0, 6).map(([nom, val]) => (
                         <li key={nom}>
                           <div className="flex justify-between gap-3 text-sm">
-                            <span className="truncate">{nom}</span>
+                            <span className="truncate" title={nom}>{nom}</span>
                             <span className="shrink-0 tabular-nums text-muted">
                               {fmtEur(val)} <span className="text-xs">({Math.round((val / total) * 100)} %)</span>
                             </span>
@@ -483,16 +496,19 @@ export default function Dashboard({
 }
 
 function Indicateur({
-  label, valeur, detail, ton, onClick,
-}: { label: string; valeur: string; detail: string; ton?: Tone; onClick?: () => void }) {
+  icone, label, valeur, detail, ton, onClick,
+}: { icone: IconName; label: string; valeur: string; detail: string; ton?: Tone; onClick?: () => void }) {
   const corps = (
     <>
-      <span className="block text-sm text-muted">{label}</span>
+      <span className="flex items-center justify-between gap-2 text-sm text-muted">
+        {label}
+        <Icon name={icone} size={16} className={ton === "soon" ? "text-soon" : "text-muted/70"} />
+      </span>
       <span className={`mt-1 block font-display text-3xl tabular-nums ${ton === "soon" ? "text-soon" : ""}`}>{valeur}</span>
       <span className="mt-0.5 block text-xs text-muted">{detail}</span>
     </>
   );
-  const base = "rounded-2xl bg-surface p-4 text-left ring-1 ring-line";
+  const base = "rounded-2xl bg-surface p-4 text-left ring-1 ring-line shadow-[0_1px_2px_rgba(17,27,48,0.05)]";
   return onClick ? (
     <button onClick={onClick} className={`${base} transition-colors hover:ring-accent`}>{corps}</button>
   ) : (

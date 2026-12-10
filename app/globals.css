@@ -1,13 +1,13 @@
 @import "tailwindcss";
 
 @theme {
-  --color-paper: #edf0f5;
+  --color-paper: #f6f7fa;
   --color-surface: #ffffff;
-  --color-ink: #101b33;
+  --color-ink: #111b30;
   --color-muted: #5b677f;
-  --color-line: #d9dfe9;
-  --color-accent: #2742e0;
-  --color-accent-soft: #e7ebfd;
+  --color-line: #e2e5ec;
+  --color-accent: #3045d8;
+  --color-accent-soft: #e9ecfc;
 
   --color-late: #b42318;
   --color-late-soft: #fdecea;
@@ -15,8 +15,8 @@
   --color-soon-soft: #feeed9;
   --color-near: #8a6a00;
   --color-near-soft: #fbf3d5;
-  --color-good: #1b6b52;
-  --color-good-soft: #e1f3ea;
+  --color-good: #15803d;
+  --color-good-soft: #e3f4e8;
 
   --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
   --font-sans: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;

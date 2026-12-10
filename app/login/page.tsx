@@ -84,7 +84,7 @@ export default function LoginPage() {
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
       <section className="order-2 flex flex-col justify-between gap-12 bg-ink px-6 py-10 text-white sm:px-12 lg:order-1 lg:py-14">
-        <Link href="/" aria-label="Accueil Deadline"><Logo className="text-white" /></Link>
+        <Link href="/" aria-label="Accueil Deadline"><Logo className="text-white" inverse /></Link>
         <div className="max-w-xl">
           <h1 className="font-display text-4xl leading-[1.12] sm:text-5xl">Une échéance oubliée coûte plus cher qu'un rappel.</h1>
           <p className="mt-5 text-lg text-white/70">

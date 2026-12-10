@@ -18,6 +18,7 @@ const PATHS = {
   info: "M12 21a9 9 0 1 0 0-18 9 9 0 0 0 0 18zM12 16v-4M12 8h.01",
   sliders: "M4 21v-7M4 10V3M12 21v-9M12 8V3M20 21v-5M20 12V3M1 14h6M9 8h6M17 16h6",
   download: "M12 4v12M7 11l5 5 5-5M4 20h16",
+  wallet: "M3 7a2 2 0 0 1 2-2h12v4M3 7v11a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-8a2 2 0 0 0-2-2H5a2 2 0 0 1-2-2zM16 14h.01",
   eye: "M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12zM12 15a3 3 0 1 0 0-6 3 3 0 0 0 0 6z",
 } as const;
 
@@ -42,6 +43,24 @@ export function Icon({ name, size = 18, className = "" }: { name: IconName; size
   );
 }
 
-export function Logo({ className = "" }: { className?: string }) {
-  return <span className={`font-display text-2xl font-semibold tracking-tight ${className}`}>Deadline</span>;
+/** Symbole : un cadran presque fermé (le délai qui court) et un point d'accent à l'endroit de l'échéance. */
+export function LogoSymbole({ size = 28, inverse = false }: { size?: number; inverse?: boolean }) {
+  const fond = inverse ? "#ffffff" : "#111b30";
+  const trait = inverse ? "#111b30" : "#ffffff";
+  return (
+    <svg width={size} height={size} viewBox="0 0 64 64" aria-hidden="true" className="shrink-0">
+      <rect width="64" height="64" rx="15" fill={fond} />
+      <path d="M32 15a17 17 0 1 0 17 17" fill="none" stroke={trait} strokeWidth="6" strokeLinecap="round" />
+      <circle cx="46" cy="18" r="5.5" fill="#3045d8" />
+    </svg>
+  );
+}
+
+export function Logo({ className = "", inverse = false }: { className?: string; inverse?: boolean }) {
+  return (
+    <span className="inline-flex items-center gap-2.5">
+      <LogoSymbole inverse={inverse} />
+      <span className={`font-display text-2xl font-semibold tracking-tight ${className}`}>Deadline</span>
+    </span>
+  );
 }
