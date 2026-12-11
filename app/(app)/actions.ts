@@ -231,13 +231,13 @@ export async function envoyerEmailTest(): Promise<Resultat> {
 
   const mail = construireEmail({
     titre: "E-mail de test",
-    intro: "Si vous lisez ce message, les rappels de Deadline arriveront bien dans cette boîte. Voici, à titre d'exemple, vos prochaines dates limites :",
+    intro: "Si vous lisez ce message, les rappels de Préavéo arriveront bien dans cette boîte. Voici, à titre d'exemple, vos prochaines dates limites :",
     items: prochaines,
     vide: "Vous n'avez pas encore de date limite à venir.",
     appUrl: process.env.NEXT_PUBLIC_APP_URL,
   });
   const resend = new Resend(process.env.RESEND_API_KEY);
-  const { error } = await resend.emails.send({ from: process.env.MAIL_FROM, to: email, subject: "Deadline : e-mail de test", html: mail });
+  const { error } = await resend.emails.send({ from: process.env.MAIL_FROM, to: email, subject: "Préavéo : e-mail de test", html: mail });
   if (error) return { ok: false, error: `L'envoi a échoué : ${error.message}` };
   return { ok: true };
 }

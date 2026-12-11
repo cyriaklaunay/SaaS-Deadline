@@ -3,7 +3,7 @@ import { redirect } from "next/navigation";
 import type { Metadata } from "next";
 import { Logo } from "@/components/icons";
 
-export const metadata: Metadata = { title: "Confirmer — Deadline", robots: { index: false } };
+export const metadata: Metadata = { title: "Confirmer — Préavéo", robots: { index: false } };
 
 const TEXTES = {
   recovery: { titre: "Choisir un nouveau mot de passe", texte: "Votre lien est valable. Continuez pour choisir votre nouveau mot de passe.", bouton: "Continuer" },
@@ -22,7 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Rec
   return (
     <div className="grid min-h-dvh place-items-center px-4">
       <div className="w-full max-w-md">
-        <Link href="/" aria-label="Deadline, accueil"><Logo className="text-ink" /></Link>
+        <Link href="/" aria-label="Préavéo, accueil"><Logo className="text-ink" /></Link>
         <h1 className="mt-8 font-display text-3xl">{t.titre}</h1>
         <p className="mt-2 text-muted">{t.texte}</p>
         <form method="post" action="/auth/confirm" className="mt-6">

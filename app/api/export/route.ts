@@ -18,7 +18,7 @@ export async function GET(req: Request) {
     const { data } = await supabase.from("elements").select("*").order("date_echeance", { nullsFirst: false });
     corps = construireCsv((data ?? []) as Element[]);
   }
-  const nom = exemple ? "deadline-exemple.csv" : modele ? "deadline-modele.csv" : `deadline-export-${aujourdhuiParis()}.csv`;
+  const nom = exemple ? "preaveo-exemple.csv" : modele ? "preaveo-modele.csv" : `preaveo-export-${aujourdhuiParis()}.csv`;
   return new NextResponse(corps, {
     headers: {
       "Content-Type": "text/csv; charset=utf-8",

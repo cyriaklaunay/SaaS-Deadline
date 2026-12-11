@@ -2,18 +2,18 @@ import "./globals.css";
 import type { Metadata, Viewport } from "next";
 import { SITE_URL } from "@/lib/url";
 
-const TITRE = "Deadline — Suivi des échéances de contrats, assurances et abonnements";
+const TITRE = "Préavéo — Suivi des échéances de contrats, assurances et abonnements";
 const DESCRIPTION =
-  "Déposez un PDF : Deadline lit la date d'expiration, le préavis et le montant, calcule la date limite pour résilier et vous prévient par e-mail.";
+  "Déposez un PDF : Préavéo lit la date d'expiration, le préavis et le montant, calcule la date limite pour résilier et vous prévient par e-mail.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   alternates: { canonical: "/" },
-  applicationName: "Deadline",
+  applicationName: "Préavéo",
   keywords: ["suivi des échéances", "résiliation de contrat", "préavis", "reconduction tacite", "rappel assurance", "gestion des contrats TPE PME"],
   title: TITRE,
   description: DESCRIPTION,
-  openGraph: { title: TITRE, description: DESCRIPTION, type: "website", locale: "fr_FR", siteName: "Deadline" },
+  openGraph: { title: TITRE, description: DESCRIPTION, type: "website", locale: "fr_FR", siteName: "Préavéo" },
   twitter: { card: "summary_large_image", title: TITRE, description: DESCRIPTION },
 };
 

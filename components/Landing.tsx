@@ -14,7 +14,7 @@ const TONS = {
 const eur = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 0 }).replace(/\u202f|\u00a0/g, " ") + " €";
 const ETAPES = [
   { t: "Déposez un document", d: "Un contrat, une assurance, une facture d'abonnement : un PDF, même scanné. Vous pouvez aussi tout saisir à la main ou importer votre tableau Excel." },
-  { t: "Vérifiez ce qui a été trouvé", d: "Deadline repère la date d'expiration, le préavis et le montant. Ce qui manque ou semble douteux est signalé : rien n'est inventé." },
+  { t: "Vérifiez ce qui a été trouvé", d: "Préavéo repère la date d'expiration, le préavis et le montant. Ce qui manque ou semble douteux est signalé : rien n'est inventé." },
   { t: "Agissez avant la date limite", d: "La date limite d'action, c'est l'expiration moins le préavis : le dernier jour pour résilier ou renégocier. Vous la voyez dans votre tableau de bord, triée de la plus proche à la plus lointaine." },
 ];
 const ATOUTS = [
@@ -36,7 +36,7 @@ export default function Landing() {
   const donneesStructurees = {
     "@context": "https://schema.org",
     "@type": "SoftwareApplication",
-    name: "Deadline",
+    name: "Préavéo",
     url: SITE_URL,
     applicationCategory: "BusinessApplication",
     operatingSystem: "Web",
@@ -53,7 +53,7 @@ export default function Landing() {
         <nav className="ml-auto flex items-center gap-1 sm:gap-2">
           <Link href="/demo" className="hidden rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface sm:block">Démonstration</Link>
           <Link href="/login" className="whitespace-nowrap rounded-lg px-2 py-2 text-sm font-medium hover:bg-surface sm:px-3">Se connecter</Link>
-          <Link href="/login?mode=inscription" className="whitespace-nowrap rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-ink/90 sm:px-4">Essayer<span className="hidden sm:inline">&nbsp;Deadline</span></Link>
+          <Link href="/login?mode=inscription" className="whitespace-nowrap rounded-lg bg-ink px-3 py-2 text-sm font-semibold text-white hover:bg-ink/90 sm:px-4">Essayer<span className="hidden sm:inline">&nbsp;Préavéo</span></Link>
         </nav>
       </header>
 
@@ -61,11 +61,11 @@ export default function Landing() {
         <section className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pt-16">
           <h1 className="max-w-3xl font-display text-4xl leading-[1.1] sm:text-6xl">Une échéance oubliée coûte plus cher qu'un rappel.</h1>
           <p className="mt-5 max-w-2xl text-lg text-muted sm:text-xl">
-            Déposez un contrat en PDF : Deadline lit la date d'expiration, le préavis et le montant à votre place, puis calcule la date limite pour résilier ou renégocier. Plus besoin de tout saisir à la main.
+            Déposez un contrat en PDF : Préavéo lit la date d'expiration, le préavis et le montant à votre place, puis calcule la date limite pour résilier ou renégocier. Plus besoin de tout saisir à la main.
           </p>
           <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
             <Link href="/login?mode=inscription" className="inline-flex items-center gap-2 rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-ink/90">
-              Essayer Deadline
+              Essayer Préavéo
             </Link>
             <a href="/demo" className="inline-flex items-center gap-2 rounded-xl bg-surface px-6 py-3.5 text-base font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
           </div>
@@ -155,7 +155,7 @@ export default function Landing() {
               Chaque document est stocké dans un espace privé, dans l'Union européenne, accessible uniquement avec votre compte. L'analyse automatique des PDF est facultative : vous pouvez toujours saisir les dates à la main. Vous savez exactement ce qui est transmis, et à qui, dans la page de confidentialité.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
-              <Link href="/login?mode=inscription" className="rounded-xl bg-white px-6 py-3 font-semibold text-ink hover:bg-white/90">Essayer Deadline</Link>
+              <Link href="/login?mode=inscription" className="rounded-xl bg-white px-6 py-3 font-semibold text-ink hover:bg-white/90">Essayer Préavéo</Link>
               <Link href="/confidentialite" className="font-medium text-white underline underline-offset-4 hover:text-white/80">Lire la page de confidentialité</Link>
             </div>
           </div>
@@ -165,7 +165,7 @@ export default function Landing() {
       <footer className="border-t border-line">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted sm:px-6">
           <Logo className="!text-lg text-ink" />
-          <span>Deadline est en phase de test.</span>
+          <span>Préavéo est en phase de test.</span>
           <Link href="/confidentialite" className="ml-auto hover:text-ink">Confidentialité</Link>
           {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>}
           <Link href="/login" className="hover:text-ink">Se connecter</Link>

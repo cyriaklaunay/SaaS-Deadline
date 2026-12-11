@@ -3,11 +3,11 @@ import Link from "next/link";
 import { Logo } from "@/components/icons";
 import { CONTACT_EMAIL, MISE_A_JOUR_CONFIDENTIALITE } from "@/lib/site";
 
-export const metadata: Metadata = { title: "Confidentialité — Deadline" };
+export const metadata: Metadata = { title: "Confidentialité — Préavéo" };
 
 const PARTIES = [
   {
-    t: "Ce que Deadline enregistre",
+    t: "Ce que Préavéo enregistre",
     p: [
       "Votre adresse e-mail et votre mot de passe (le mot de passe n'est jamais lisible : il est enregistré sous forme d'empreinte irréversible (hachage) par le service d'authentification).",
       "Les échéances que vous saisissez ou importez : nom, fournisseur, dates, préavis, montant, notes.",
@@ -25,7 +25,7 @@ const PARTIES = [
     t: "L'analyse automatique des PDF",
     p: [
       "Quand vous déposez un PDF, son contenu est transmis à Anthropic (l'éditeur de l'assistant Claude) pour en lire les dates, le préavis et le montant. Ce traitement peut avoir lieu hors de l'Union européenne.",
-      "Cette analyse est facultative : sans elle, vous saisissez les informations à la main. Deadline ne remplit que ce qui est lu dans le document et signale ce qui manque ou semble douteux.",
+      "Cette analyse est facultative : sans elle, vous saisissez les informations à la main. Préavéo ne remplit que ce qui est lu dans le document et signale ce qui manque ou semble douteux.",
     ],
   },
   {
@@ -34,7 +34,7 @@ const PARTIES = [
   },
   {
     t: "Cookies",
-    p: ["Deadline n'utilise que le cookie de session nécessaire à votre connexion. Il n'y a ni publicité, ni suivi statistique."],
+    p: ["Préavéo n'utilise que le cookie de session nécessaire à votre connexion. Il n'y a ni publicité, ni suivi statistique."],
   },
   {
     t: "Vos droits",
@@ -43,7 +43,7 @@ const PARTIES = [
       "Supprimer : supprimer une échéance supprime aussi son document et son historique. Pour tout effacer, « Rappels et données » contient « Supprimer mon compte » : votre compte, vos échéances, votre historique et vos documents sont alors effacés définitivement.",
       CONTACT_EMAIL
         ? `Pour poser une question, écrivez à ${CONTACT_EMAIL}.`
-        : "Pour poser une question, contactez la personne qui vous a invité à tester Deadline.",
+        : "Pour poser une question, contactez la personne qui vous a invité à tester Préavéo.",
     ],
   },
 ];
@@ -52,13 +52,13 @@ export default function Confidentialite() {
   return (
     <div className="min-h-dvh">
       <header className="mx-auto flex max-w-3xl items-center px-4 py-4 sm:px-6">
-        <Link href="/" aria-label="Accueil Deadline"><Logo className="text-ink" /></Link>
+        <Link href="/" aria-label="Accueil Préavéo"><Logo className="text-ink" /></Link>
         <Link href="/login" className="ml-auto rounded-lg px-3 py-2 text-sm font-medium hover:bg-surface">Se connecter</Link>
       </header>
       <main className="mx-auto max-w-3xl px-4 pb-20 pt-8 sm:px-6">
         <h1 className="font-display text-4xl leading-tight">Confidentialité</h1>
         <p className="mt-3 text-lg text-muted">
-          Vous déposez des documents d'entreprise : voici, simplement, ce qui en est fait. Deadline est en phase de test. Dernière mise à jour : {MISE_A_JOUR_CONFIDENTIALITE}.
+          Vous déposez des documents d'entreprise : voici, simplement, ce qui en est fait. Préavéo est en phase de test. Dernière mise à jour : {MISE_A_JOUR_CONFIDENTIALITE}.
         </p>
         <div className="mt-10 space-y-9">
           {PARTIES.map((x) => (

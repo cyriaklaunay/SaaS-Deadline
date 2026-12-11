@@ -1,4 +1,4 @@
-# Deadline — Ne plus oublier aucune échéance
+# Préavéo — Ne plus oublier aucune échéance
 
 MVP : import de PDF, détection des dates par IA (Claude), tableau de bord, rappels e-mail, historique des renouvellements, dépenses récurrentes.
 

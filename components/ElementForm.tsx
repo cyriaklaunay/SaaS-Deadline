@@ -341,7 +341,7 @@ export default function ElementForm({
         </div>
       </Section>
 
-      <Section titre="Quelles dates ?" description="Deadline vous prévient avant la date limite d'action : la date d'expiration moins le préavis.">
+      <Section titre="Quelles dates ?" description="Préavéo vous prévient avant la date limite d'action : la date d'expiration moins le préavis.">
         <div className="grid gap-4 sm:grid-cols-2">
           <label className="block">
             <Etiquette texte="Date d'expiration" detecte={ia("date_echeance")} douteux={dout("date_echeance")} aide="facultatif" info="Fin du contrat ou prochain renouvellement. Sans date, l'échéance est classée dans « Sans échéance » et aucun rappel n'est envoyé." />

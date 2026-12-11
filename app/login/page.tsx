@@ -83,12 +83,12 @@ export default function LoginPage() {
 
   return (
     <main className="grid min-h-dvh lg:grid-cols-[1.05fr_1fr]">
-      <section className="order-2 flex flex-col justify-between gap-12 bg-ink px-6 py-10 text-white sm:px-12 lg:order-1 lg:py-14">
-        <Link href="/" aria-label="Accueil Deadline"><Logo className="text-white" inverse /></Link>
+      <section className="order-2 flex min-w-0 flex-col justify-between gap-12 overflow-hidden bg-ink px-6 py-10 text-white sm:px-12 lg:order-1 lg:py-14">
+        <Link href="/" aria-label="Accueil Préavéo"><Logo className="text-white" inverse /></Link>
         <div className="max-w-xl">
-          <h1 className="font-display text-4xl leading-[1.12] sm:text-5xl">Une échéance oubliée coûte plus cher qu'un rappel.</h1>
+          <h1 className="font-display text-3xl leading-[1.12] min-[400px]:text-4xl sm:text-5xl">Une échéance oubliée coûte plus cher qu'un rappel.</h1>
           <p className="mt-5 text-lg text-white/70">
-            Contrats, assurances, licences, abonnements : déposez le document, Deadline repère les dates et vous montre ce qui demande une action.
+            Contrats, assurances, licences, abonnements : déposez le document, Préavéo repère les dates et vous montre ce qui demande une action.
           </p>
           <div className="mt-9 max-w-md" aria-label="Exemple d'affichage">
             <p className="mb-2 text-sm text-white/55">Exemple de ce que vous verrez</p>

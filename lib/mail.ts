@@ -4,7 +4,7 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 export type LigneMail = { e: Pick<Element, "nom" | "fournisseur" | "tacite_reconduction">; limite: string; jours: number };
 
-/** Corps HTML d'un e-mail Deadline (rappels ou test). Tout texte venant de l'utilisateur est échappé. */
+/** Corps HTML d'un e-mail Préavéo (rappels ou test). Tout texte venant de l'utilisateur est échappé. */
 export function construireEmail({
   titre, intro, items, vide, appUrl,
 }: { titre: string; intro: string; items: LigneMail[]; vide?: string; appUrl?: string }) {
@@ -24,7 +24,7 @@ export function construireEmail({
     `<h2 style="font-size:18px;margin:0 0 12px">${esc(titre)}</h2>` +
     `<p>${esc(intro)}</p>` +
     (items.length ? `<ul style="padding-left:18px">${lignes}</ul>` : `<p>${esc(vide ?? "")}</p>`) +
-    (appUrl ? `<p><a href="${esc(appUrl)}">Ouvrir Deadline</a></p>` : "") +
+    (appUrl ? `<p><a href="${esc(appUrl)}">Ouvrir Préavéo</a></p>` : "") +
     `</div>`
   );
 }

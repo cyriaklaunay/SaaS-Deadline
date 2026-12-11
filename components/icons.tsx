@@ -60,7 +60,7 @@ export function Logo({ className = "", inverse = false }: { className?: string; 
   return (
     <span className="inline-flex items-center gap-2.5">
       <LogoSymbole inverse={inverse} />
-      <span className={`font-display text-2xl font-semibold tracking-tight ${className}`}>Deadline</span>
+      <span className={`font-display text-2xl font-semibold tracking-tight ${className}`}>Préavéo</span>
     </span>
   );
 }

@@ -19,7 +19,7 @@ export async function GET() {
   const elements = (data ?? []) as Element[];
   const maintenant = new Date().toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 
-  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Deadline//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Deadline"];
+  const lignes = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Preaveo//FR", "CALSCALE:GREGORIAN", "X-WR-CALNAME:Préavéo"];
 
   const evenement = (uid: string, date: string, titre: string, description: string, rappel: boolean) => {
     lignes.push(
@@ -55,7 +55,7 @@ export async function GET() {
   return new NextResponse(lignes.join("\r\n") + "\r\n", {
     headers: {
       "Content-Type": "text/calendar; charset=utf-8",
-      "Content-Disposition": 'attachment; filename="deadline-echeances.ics"',
+      "Content-Disposition": 'attachment; filename="preaveo-echeances.ics"',
     },
   });
 }

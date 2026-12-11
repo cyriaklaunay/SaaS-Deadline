@@ -2,20 +2,20 @@ MODÈLES D'E-MAIL SUPABASE (à coller dans Authentication > Emails > Templates)
 Ces modèles rendent les liens valables d'un appareil à l'autre (PC puis téléphone) et passent par un bouton de confirmation.
 
 === 1) « Reset password » ===
-Subject : Réinitialisation de votre mot de passe Deadline
+Subject : Réinitialisation de votre mot de passe Préavéo
 Message (corps, mode source / HTML) :
 
 <h2>Réinitialiser votre mot de passe</h2>
-<p>Vous avez demandé à choisir un nouveau mot de passe pour Deadline.</p>
+<p>Vous avez demandé à choisir un nouveau mot de passe pour Préavéo.</p>
 <p><a href="{{ .SiteURL }}/auth/confirmer?token_hash={{ .TokenHash }}&type=recovery&next=/nouveau-mot-de-passe">Choisir un nouveau mot de passe</a></p>
 <p>Si vous n'êtes pas à l'origine de cette demande, ignorez ce message : votre mot de passe ne change pas.</p>
 
 
 === 2) « Confirm sign up » ===
-Subject : Confirmez votre adresse e-mail pour Deadline
+Subject : Confirmez votre adresse e-mail pour Préavéo
 Message (corps, mode source / HTML) :
 
-<h2>Bienvenue sur Deadline</h2>
+<h2>Bienvenue sur Préavéo</h2>
 <p>Un dernier clic pour activer votre compte.</p>
 <p><a href="{{ .SiteURL }}/auth/confirmer?token_hash={{ .TokenHash }}&type=email&next=/">Confirmer mon adresse e-mail</a></p>
 <p>Si vous n'avez pas créé de compte, ignorez ce message.</p>

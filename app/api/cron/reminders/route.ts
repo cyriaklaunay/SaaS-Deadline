@@ -101,7 +101,7 @@ export async function GET(req: Request) {
         const { error } = await resend.emails.send({
           from: process.env.MAIL_FROM,
           to: email,
-          subject: `Deadline : ${aEnvoyer.length} échéance${aEnvoyer.length > 1 ? "s" : ""} à traiter`,
+          subject: `Préavéo : ${aEnvoyer.length} échéance${aEnvoyer.length > 1 ? "s" : ""} à traiter`,
           html: construireEmail({
             titre: "Des échéances approchent",
             intro: "Voici ce qui demande votre attention. La date limite est le dernier jour pour résilier ou renégocier.",

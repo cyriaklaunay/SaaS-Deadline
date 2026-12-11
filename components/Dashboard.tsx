@@ -181,7 +181,7 @@ export default function Dashboard({
               <>
                 {CONTACT_EMAIL && (
                   <a
-                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Mon avis sur Deadline")}`}
+                    href={`mailto:${CONTACT_EMAIL}?subject=${encodeURIComponent("Mon avis sur Préavéo")}`}
                     className="hidden rounded-lg px-3 py-2 text-sm font-medium text-muted hover:bg-surface hover:text-ink sm:block"
                   >
                     Donner mon avis
@@ -614,7 +614,7 @@ function Rangee({
 function Accueil({ onAjouter, onImporter }: { onAjouter: () => void; onImporter: () => void }) {
   const etapes = [
     { t: "Déposez un document", d: "Un contrat, une assurance, une facture d'abonnement : n'importe quel PDF, même scanné." },
-    { t: "Vérifiez les dates", d: "Deadline repère l'échéance, le préavis et le montant, et signale ce qu'il n'a pas trouvé. Vous corrigez si besoin." },
+    { t: "Vérifiez les dates", d: "Préavéo repère l'échéance, le préavis et le montant, et signale ce qu'il n'a pas trouvé. Vous corrigez si besoin." },
     { t: "Soyez prévenu à temps", d: "Vous voyez ce qui demande une action, avant qu'il ne soit trop tard." },
   ];
   return (
@@ -635,7 +635,7 @@ function Accueil({ onAjouter, onImporter }: { onAjouter: () => void; onImporter:
       <p className="mt-9 text-sm font-medium">Comment voulez-vous commencer ?</p>
       <div className="mt-3 grid gap-3 sm:grid-cols-3">
         {[
-          { icone: "file", t: "Déposer un PDF", d: "Contrat, assurance, facture : Deadline lit les dates et vous les fait vérifier.", f: onAjouter },
+          { icone: "file", t: "Déposer un PDF", d: "Contrat, assurance, facture : Préavéo lit les dates et vous les fait vérifier.", f: onAjouter },
           { icone: "plus", t: "Saisir à la main", d: "Vous connaissez la date : renseignez-la en quelques champs.", f: onAjouter },
           { icone: "upload", t: "Importer un tableau", d: "Vous avez déjà un fichier Excel ? Enregistrez-le en CSV et importez-le.", f: onImporter },
         ].map((c) => (

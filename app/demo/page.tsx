@@ -3,7 +3,7 @@ import Dashboard from "@/components/Dashboard";
 import { demoElements, demoHistorique } from "@/lib/demo";
 import { PALIERS_PAR_DEFAUT } from "@/lib/types";
 
-export const metadata: Metadata = { title: "Démonstration · Deadline" };
+export const metadata: Metadata = { title: "Démonstration · Préavéo" };
 // Calculée à chaque visite (les dates suivent le calendrier), SANS aucun accès à la base de données :
 // cette page n'importe ni Supabase ni les cookies. Elle ne peut donc afficher aucune donnée réelle.
 export const dynamic = "force-dynamic";

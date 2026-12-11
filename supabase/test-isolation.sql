@@ -16,7 +16,7 @@ declare
   n int;
 begin
   select id into proprio from auth.users order by created_at limit 1;
-  if proprio is null then raise exception 'Créez d''abord un compte Deadline.'; end if;
+  if proprio is null then raise exception 'Créez d''abord un compte Préavéo.'; end if;
 
   insert into public.elements (user_id, nom) values (proprio, '__test_isolation__') returning id into elt;
   insert into public.renouvellements (element_id, user_id, nouvelle_echeance) values (elt, proprio, current_date);
