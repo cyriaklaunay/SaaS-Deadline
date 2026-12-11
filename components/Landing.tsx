@@ -23,15 +23,9 @@ const ATOUTS = [
   { t: "L'historique des prix", d: "À chaque renouvellement, la variation du prix est conservée, en euros et en pourcentage." },
   { t: "Vos données restent à vous", d: "Export CSV à tout moment, agenda compatible Outlook et Google Agenda." },
 ];
-const PROBLEMES = [
-  { t: "Le tableau que personne ne met à jour", d: "Il en existe plusieurs versions, et personne ne sait laquelle est la bonne." },
-  { t: "Le rappel qui part avec son auteur", d: "L'alerte était dans l'agenda d'un collègue qui a changé de poste. Elle disparaît avec lui." },
-  { t: "Le fournisseur qui ne relance pas", d: "Un contrat peut se renouveler tout seul sans que personne ne vous écrive." },
-  { t: "Le préavis noyé dans les conditions", d: "La clause est en page 14, et la date limite tombe des semaines ou des mois avant l'expiration." },
-];
 const FAQ: { q: string; r: string; lien?: { href: string; texte: string } }[] = [
   { q: "Dois-je tout saisir à la main ?", r: "Non. Déposez un PDF, même scanné : Préavéo lit la date d'expiration, le préavis et le montant. Vous pouvez aussi tout saisir à la main si vous préférez." },
-  { q: "Puis-je importer mon tableau Excel ?", r: "Oui, au format CSV. Enregistrez votre tableau en CSV depuis Excel, puis importez-le dans « Rappels et données ». Un modèle à remplir est téléchargeable au même endroit." },
+  { q: "Puis-je importer ma liste de contrats existante ?", r: "Oui, au format CSV. Dans Excel : Fichier, Enregistrer sous, CSV. Importez ensuite le fichier dans « Rappels et données ». Un modèle à remplir est téléchargeable au même endroit." },
   { q: "Et si une date est mal lue ?", r: "Rien n'est enregistré sans votre accord. Les champs lus dans le document s'affichent pour vérification, ceux dont la lecture est incertaine sont signalés en jaune, et vous corrigez avant d'enregistrer." },
   { q: "Pourquoi pas un simple rappel dans mon agenda ?", r: "Un rappel donne une date, sans son contexte. Préavéo calcule la date limite (expiration moins préavis), garde le document, le montant et l'historique des prix, et envoie des e-mails avant l'échéance. Si la personne qui suivait le contrat change de poste, l'information reste." },
   { q: "Où sont stockés mes documents ?", r: "Chez Supabase, à Francfort (Union européenne), dans un espace privé accessible uniquement avec votre compte. Si vous utilisez la lecture automatique, le contenu du PDF est transmis à Anthropic (l'assistant Claude), ce qui peut se faire hors de l'Union européenne.", lien: { href: "/confidentialite", texte: "Voir la page de confidentialité" } },
@@ -93,15 +87,9 @@ export default function Landing() {
                   Essayer Préavéo
                 </Link>
                 <a href="/demo" className="inline-flex items-center gap-2 rounded-xl bg-surface px-6 py-3.5 text-base font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
+                {CONTACT_EMAIL && <a href={MAIL_DEMO} className="text-base font-semibold text-ink underline underline-offset-4 hover:text-accent">Demander une démo</a>}
               </div>
-              <p className="mt-3 text-sm text-muted">
-                Gratuit pendant la phase de test. La démonstration s'ouvre sans inscription.
-                {CONTACT_EMAIL && (
-                  <>
-                    {" "}Une question ? <a href={MAIL_DEMO} className="font-medium text-ink underline underline-offset-4 hover:text-accent">Demander une démo</a>.
-                  </>
-                )}
-              </p>
+              <p className="mt-3 text-sm text-muted">Gratuit pendant la phase de test. La démonstration s'ouvre sans inscription.</p>
             </div>
             <figure className="min-w-0 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6" aria-label="Exemple fictif d'un contrat suivi dans Préavéo">
               <figcaption className="flex items-center justify-between gap-3 text-sm text-muted">
@@ -115,6 +103,7 @@ export default function Landing() {
               <p className="mt-1">
                 <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${TONS[vedette.tone].pastille}`}>{vedette.label}</span>
               </p>
+              <p className="mt-3 text-sm text-muted">Le contrat expire le {vedette.exp}, mais il faut agir avant.</p>
               <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-sm">
                 <div>
                   <dt className="text-muted">Expiration</dt>
@@ -137,16 +126,39 @@ export default function Landing() {
           </div>
         </section>
 
-        <section aria-labelledby="t-probleme" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
-          <h2 id="t-probleme" className="font-display text-2xl sm:text-3xl">Pourquoi les échéances passent à la trappe</h2>
-          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
-            {PROBLEMES.map((p) => (
-              <li key={p.t} className="rounded-2xl bg-surface p-5 ring-1 ring-line">
-                <h3 className="font-semibold">{p.t}</h3>
-                <p className="mt-1 text-muted">{p.d}</p>
-              </li>
-            ))}
-          </ul>
+        <section aria-labelledby="t-retard" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+          <div className="grid items-center gap-8 lg:grid-cols-[0.9fr_1.1fr] lg:gap-14">
+            <div className="min-w-0">
+              <h2 id="t-retard" className="font-display text-2xl sm:text-3xl">Quand la date de fin arrive trop tard</h2>
+              <p className="mt-3 max-w-lg text-muted">
+                Un {vedette.nom.toLowerCase()} expire le {vedette.exp}. Mais pour l'arrêter ou le renégocier, il fallait agir avant le {Number(vedette.jour)} {vedette.mois}. C'est la date limite : l'expiration moins le préavis ({vedette.preavis}).
+              </p>
+              <p className="mt-3 max-w-lg text-muted">Préavéo calcule cette date pour vous et la place en tête de votre liste.</p>
+            </div>
+            <div className="min-w-0 rounded-3xl bg-surface p-5 ring-1 ring-line sm:p-6" role="img" aria-label={`Ligne de temps : aujourd'hui, date limite le ${Number(vedette.jour)} ${vedette.mois}, expiration le ${vedette.exp}`}>
+              <div className="flex h-3 w-full overflow-hidden rounded-full">
+                <div className="w-[55%] bg-good/70" />
+                <div className="w-[45%] bg-late/70" />
+              </div>
+              <div className="mt-3 flex justify-between gap-2 text-sm">
+                <div>
+                  <p className="text-muted">Aujourd'hui</p>
+                </div>
+                <div className="text-center">
+                  <p className="text-muted">Date limite</p>
+                  <p className="font-display text-xl tabular-nums">{Number(vedette.jour)} {vedette.mois}</p>
+                </div>
+                <div className="text-right">
+                  <p className="text-muted">Expiration</p>
+                  <p className="font-display text-xl tabular-nums">{vedette.exp}</p>
+                </div>
+              </div>
+              <ul className="mt-4 grid gap-2 border-t border-line pt-4 text-sm sm:grid-cols-2">
+                <li className="flex items-start gap-2"><span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-good/70" />Vous pouvez encore résilier ou renégocier.</li>
+                <li className="flex items-start gap-2"><span aria-hidden className="mt-1.5 size-2.5 shrink-0 rounded-full bg-late/70" />Le préavis a commencé : trop tard pour agir.</li>
+              </ul>
+            </div>
+          </div>
         </section>
 
         <section id="apercu" aria-labelledby="t-apercu" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -250,11 +262,15 @@ export default function Landing() {
           </div>
         </section>
 
-        <section className="mx-auto max-w-6xl px-4 pb-10 pt-14 text-center sm:px-6">
-          <h2 className="mx-auto max-w-2xl font-display text-2xl sm:text-3xl">Savez-vous quel préavis expire dans trois semaines ?</h2>
-          <p className="mx-auto mt-3 max-w-xl text-muted">Si la réponse demande plus de deux minutes de recherche, une liste claire des dates limites vous fera gagner du temps.</p>
+        <section aria-labelledby="t-invitation" className="mx-auto max-w-6xl px-4 pb-10 pt-14 text-center sm:px-6">
+          <h2 id="t-invitation" className="mx-auto max-w-2xl font-display text-2xl sm:text-3xl">On regarde votre prochain préavis ensemble ?</h2>
+          <p className="mx-auto mt-3 max-w-xl text-muted">En 20 minutes, je vous montre comment retrouver la date limite d'un contrat et mettre en place son suivi.</p>
           <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
-            <Link href="/login?mode=inscription" className="rounded-xl bg-ink px-6 py-3 font-semibold text-white hover:bg-ink/90">Essayer Préavéo</Link>
+            {CONTACT_EMAIL ? (
+              <a href={MAIL_DEMO} className="rounded-xl bg-ink px-6 py-3 font-semibold text-white hover:bg-ink/90">Demander une démo</a>
+            ) : (
+              <Link href="/login?mode=inscription" className="rounded-xl bg-ink px-6 py-3 font-semibold text-white hover:bg-ink/90">Essayer Préavéo</Link>
+            )}
             <a href="/demo" className="rounded-xl bg-surface px-6 py-3 font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
           </div>
         </section>
@@ -263,7 +279,7 @@ export default function Landing() {
           <div className="rounded-3xl bg-ink px-6 py-10 text-white sm:px-10">
             <h2 id="t-confiance" className="font-display text-2xl sm:text-3xl">Vos documents restent privés</h2>
             <p className="mt-3 max-w-2xl text-white/75">
-              Chaque document est stocké dans un espace privé, dans l'Union européenne, accessible uniquement avec votre compte. L'analyse automatique des PDF est facultative : vous pouvez toujours saisir les dates à la main. Vous savez exactement ce qui est transmis, et à qui, dans la page de confidentialité.
+              Chaque document est stocké chez Supabase, à Francfort (Union européenne), dans un espace privé accessible uniquement avec votre compte. La lecture automatique est facultative : si vous l'utilisez, le PDF est transmis à Anthropic, dont le traitement peut avoir lieu hors de l'Union européenne. Sinon, saisissez les dates à la main. Le détail est dans la page de confidentialité.
             </p>
             <div className="mt-7 flex flex-wrap items-center gap-x-6 gap-y-3">
               <Link href="/login?mode=inscription" className="rounded-xl bg-white px-6 py-3 font-semibold text-ink hover:bg-white/90">Essayer Préavéo</Link>
