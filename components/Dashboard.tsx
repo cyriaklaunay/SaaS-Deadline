@@ -122,13 +122,18 @@ export default function Dashboard({
         ];
   const groupesAffiches = groupes.filter((g) => g.items.length > 0);
 
-  const parFournisseur = Object.entries(
-    recurrentes.reduce<Record<string, number>>((acc, l) => {
-      const k = l.e.fournisseur || "Fournisseur non indiqué";
-      acc[k] = (acc[k] ?? 0) + coutAnnuel(l.e);
+  // « AXIANS » et « Axians » sont le même fournisseur : on regroupe sans tenir compte des majuscules, accents et espaces en trop.
+  const cleFournisseur = (n: string) => n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+  const parFournisseur = Object.values(
+    recurrentes.reduce<Record<string, { nom: string; total: number }>>((acc, l) => {
+      const nom = (l.e.fournisseur ?? "").replace(/\s+/g, " ").trim() || "Fournisseur non indiqué";
+      const k = cleFournisseur(nom);
+      acc[k] = { nom: acc[k]?.nom ?? nom, total: (acc[k]?.total ?? 0) + coutAnnuel(l.e) };
       return acc;
     }, {})
-  ).sort((a, b) => b[1] - a[1]);
+  )
+    .sort((a, b) => b.total - a.total)
+    .map((f): [string, number] => [f.nom, f.total]);
 
   const titre =
     aTraiter.length === 0
@@ -256,19 +261,20 @@ export default function Dashboard({
                       <input
                         value={recherche}
                         onChange={(e) => setRecherche(e.target.value)}
-                        placeholder="Rechercher un nom ou un fournisseur"
+                        placeholder="Rechercher une échéance"
                         className="w-full rounded-lg border border-line bg-surface py-2.5 pl-9 pr-3 text-sm outline-none focus:border-accent focus:ring-2 focus:ring-accent/20"
                       />
                     </label>
                     <button
                       onClick={() => setOuvert({ k: "ajout" })}
-                      className="ml-auto hidden items-center gap-2 rounded-xl bg-ink px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-ink/90 sm:inline-flex"
+                      aria-label="Ajouter une échéance"
+                      className="inline-flex shrink-0 items-center justify-center gap-2 rounded-xl bg-ink px-3.5 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-ink/90 sm:ml-auto sm:px-4"
                     >
-                      <Icon name="plus" size={16} /> Ajouter une échéance
+                      <Icon name="plus" size={16} /> <span className="hidden sm:inline">Ajouter une échéance</span><span className="sm:hidden">Ajouter</span>
                     </button>
                   </div>
 
-                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-x-5 sm:gap-y-2">
                     <div className="-mx-4 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Afficher">
                       <div className="flex w-max items-center gap-1.5 sm:w-auto sm:flex-wrap">
                         <span className="mr-1 shrink-0 text-sm text-muted">Statut</span>
@@ -287,7 +293,7 @@ export default function Dashboard({
                       </div>
                     </div>
                     <div className="-mx-4 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer">
-                      <div className="flex w-max items-center gap-1.5 sm:ml-3 sm:w-auto sm:flex-wrap">
+                      <div className="flex w-max items-center gap-1.5 sm:w-auto sm:flex-wrap">
                         <span className="mr-1 shrink-0 text-sm text-muted">Filtrer</span>
                         {VUES.filter((x) => !estStatut(x.v) && (x.v === "traiter" || compte[x.v] > 0 || vue === x.v)).map((x) => (
                           <button
@@ -447,14 +453,6 @@ export default function Dashboard({
         )}
       </main>
 
-      {elements.length > 0 && !ouvert && (
-        <button
-          onClick={() => setOuvert({ k: "ajout" })}
-          className="fixed bottom-5 right-4 z-40 inline-flex items-center gap-2 rounded-full bg-ink px-5 py-3.5 text-sm font-semibold text-white shadow-xl sm:hidden"
-        >
-          <Icon name="plus" size={18} /> Ajouter
-        </button>
-      )}
 
       {demo && (ouvert?.k === "ajout" || ouvert?.k === "edition" || ouvert?.k === "parametres") && (
         <Modal title="Disponible avec un compte" onClose={fermer}>
