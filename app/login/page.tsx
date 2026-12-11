@@ -1,10 +1,10 @@
 "use client";
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { Icon, Logo } from "@/components/icons";
 import { lignesExemple, type LigneExemple } from "@/lib/exemple";
+import ChampMotDePasse from "@/components/ChampMotDePasse";
 
 const TON_PASTILLE = {
   late: "bg-late-soft text-late",
@@ -32,7 +32,6 @@ function traduire(message: string) {
 }
 
 export default function LoginPage() {
-  const router = useRouter();
   const [exemples, setExemples] = useState<LigneExemple[]>([]);
   useEffect(() => setExemples(lignesExemple()), []);
   const [mode, setMode] = useState<"connexion" | "inscription" | "oubli">("connexion");
@@ -64,18 +63,32 @@ export default function LoginPage() {
       // Même message que le compte existe ou non : on ne révèle pas quelles adresses sont inscrites.
       return setInfo("Si un compte existe avec cette adresse, un lien pour choisir un nouveau mot de passe vient d'être envoyé. Pensez à regarder vos courriers indésirables.");
     }
-    const { error, data } =
-      mode === "connexion"
-        ? await supabase.auth.signInWithPassword({ email, password: mdp })
-        : await supabase.auth.signUp({ email, password: mdp, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
-    setEnvoi(false);
-    if (error) return setErreur(traduire(error.message));
+    let resultat;
+    try {
+      resultat =
+        mode === "connexion"
+          ? await supabase.auth.signInWithPassword({ email, password: mdp })
+          : await supabase.auth.signUp({ email, password: mdp, options: { emailRedirectTo: `${window.location.origin}/auth/callback` } });
+    } catch {
+      setEnvoi(false);
+      return setErreur("Impossible de joindre le serveur. Vérifiez votre connexion internet et réessayez.");
+    }
+    const { error, data } = resultat;
+    if (error) {
+      setEnvoi(false);
+      return setErreur(traduire(error.message));
+    }
     if (mode === "inscription" && !data.session) {
+      setEnvoi(false);
       setMode("connexion");
       return setInfo("Compte créé. Ouvrez le message de confirmation envoyé à votre adresse e-mail, puis connectez-vous.");
     }
-    router.replace("/");
-    router.refresh();
+    if (!data.session) {
+      setEnvoi(false);
+      return setErreur("La connexion n'a pas abouti. Réessayez.");
+    }
+    // Rechargement complet : le serveur relit la session toute neuve, sans dépendre de la navigation en douceur.
+    window.location.assign("/");
   }
 
   const champ =
@@ -127,13 +140,11 @@ export default function LoginPage() {
             {mode !== "oubli" && (
             <label className="block">
               <span className="mb-1 block text-sm font-medium">Mot de passe</span>
-              <input
-                type="password"
-                required
+              <ChampMotDePasse
+                value={mdp}
+                onChange={setMdp}
                 minLength={8}
                 autoComplete={mode === "connexion" ? "current-password" : "new-password"}
-                value={mdp}
-                onChange={(e) => setMdp(e.target.value)}
                 className={champ}
               />
               {mode === "inscription" && <span className="mt-1 block text-xs text-muted">8 caractères minimum.</span>}
