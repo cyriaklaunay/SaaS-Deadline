@@ -246,8 +246,8 @@ export default function Dashboard({
               />
             </section>
 
-            <div className="mt-8 grid gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
-              <section aria-label="Vos échéances">
+            <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-10 lg:grid-cols-[minmax(0,1fr)_320px]">
+              <section aria-label="Vos échéances" className="min-w-0">
                 <div className="mb-5 flex flex-col gap-3">
                   <div className="flex items-center gap-3">
                     <label className="relative block min-w-0 flex-1 sm:max-w-sm">
@@ -268,49 +268,59 @@ export default function Dashboard({
                     </button>
                   </div>
 
-                  <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Afficher">
-                    <span className="mr-1 text-sm text-muted">Statut</span>
-                    {VUES.filter((x) => estStatut(x.v) && (x.v === "tous" || compte[x.v] > 0 || vue === x.v)).map((x) => (
-                      <button
-                        key={x.v}
-                        onClick={() => setVue(x.v)}
-                        aria-pressed={vue === x.v}
-                        className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
-                          vue === x.v ? "bg-ink text-white" : "bg-surface text-muted ring-1 ring-line hover:text-ink"
-                        }`}
-                      >
-                        {x.l} <span className={vue === x.v ? "text-white/70" : "text-muted/70"}>{compte[x.v]}</span>
-                      </button>
-                    ))}
-                    <span className="ml-3 mr-1 text-sm text-muted">Filtrer</span>
-                    {VUES.filter((x) => !estStatut(x.v) && (x.v === "traiter" || compte[x.v] > 0 || vue === x.v)).map((x) => (
-                      <button
-                        key={x.v}
-                        onClick={() => setVue(vue === x.v ? "tous" : x.v)}
-                        aria-pressed={vue === x.v}
-                        className={`rounded-full px-3 py-1.5 text-sm transition-colors ${
-                          vue === x.v ? "bg-accent text-white" : "bg-accent-soft/60 text-ink hover:bg-accent-soft"
-                        }`}
-                      >
-                        {x.l} <span className={vue === x.v ? "text-white/70" : "text-muted"}>{compte[x.v]}</span>
-                      </button>
-                    ))}
+                  <div className="flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center sm:gap-1.5">
+                    <div className="-mx-4 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Afficher">
+                      <div className="flex w-max items-center gap-1.5 sm:w-auto sm:flex-wrap">
+                        <span className="mr-1 shrink-0 text-sm text-muted">Statut</span>
+                        {VUES.filter((x) => estStatut(x.v) && (x.v === "tous" || compte[x.v] > 0 || vue === x.v)).map((x) => (
+                          <button
+                            key={x.v}
+                            onClick={() => setVue(x.v)}
+                            aria-pressed={vue === x.v}
+                            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${
+                              vue === x.v ? "bg-ink text-white" : "bg-surface text-muted ring-1 ring-line hover:text-ink"
+                            }`}
+                          >
+                            {x.l} <span className={vue === x.v ? "text-white/70" : "text-muted/70"}>{compte[x.v]}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                    <div className="-mx-4 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer">
+                      <div className="flex w-max items-center gap-1.5 sm:ml-3 sm:w-auto sm:flex-wrap">
+                        <span className="mr-1 shrink-0 text-sm text-muted">Filtrer</span>
+                        {VUES.filter((x) => !estStatut(x.v) && (x.v === "traiter" || compte[x.v] > 0 || vue === x.v)).map((x) => (
+                          <button
+                            key={x.v}
+                            onClick={() => setVue(vue === x.v ? "tous" : x.v)}
+                            aria-pressed={vue === x.v}
+                            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1.5 text-sm transition-colors ${
+                              vue === x.v ? "bg-accent text-white" : "bg-accent-soft/60 text-ink hover:bg-accent-soft"
+                            }`}
+                          >
+                            {x.l} <span className={vue === x.v ? "text-white/70" : "text-muted"}>{compte[x.v]}</span>
+                          </button>
+                        ))}
+                      </div>
+                    </div>
                   </div>
                   {typesPresents.length > 1 && (
-                    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filtrer par type">
-                      <span className="mr-1 text-sm text-muted">Type</span>
-                      {(["tous", ...typesPresents] as const).map((t) => (
-                        <button
-                          key={t}
-                          onClick={() => setType(t)}
-                          aria-pressed={type === t}
-                          className={`rounded-full px-3 py-1 text-sm transition-colors ${
-                            type === t ? "bg-accent text-white" : "bg-accent-soft/60 text-ink hover:bg-accent-soft"
-                          }`}
-                        >
-                          {t === "tous" ? "Tous" : TYPE_LABELS[t]}
-                        </button>
-                      ))}
+                    <div className="-mx-4 overflow-x-auto px-4 pb-0.5 [scrollbar-width:none] sm:mx-0 sm:overflow-visible sm:px-0 sm:pb-0 [&::-webkit-scrollbar]:hidden" role="group" aria-label="Filtrer par type">
+                      <div className="flex w-max items-center gap-1.5 sm:w-auto sm:flex-wrap">
+                        <span className="mr-1 shrink-0 text-sm text-muted">Type</span>
+                        {(["tous", ...typesPresents] as const).map((t) => (
+                          <button
+                            key={t}
+                            onClick={() => setType(t)}
+                            aria-pressed={type === t}
+                            className={`shrink-0 whitespace-nowrap rounded-full px-3 py-1 text-sm transition-colors ${
+                              type === t ? "bg-accent text-white" : "bg-accent-soft/60 text-ink hover:bg-accent-soft"
+                            }`}
+                          >
+                            {t === "tous" ? "Tous" : TYPE_LABELS[t]}
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   )}
                 </div>
