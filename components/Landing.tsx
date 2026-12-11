@@ -17,11 +17,11 @@ const ETAPES = [
   { t: "Vérifiez ce qui a été trouvé", d: "Préavéo repère la date d'expiration, le préavis et le montant. Ce qui manque ou semble douteux est signalé : rien n'est inventé." },
   { t: "Agissez avant la date limite", d: "La date limite d'action, c'est l'expiration moins le préavis : le dernier jour pour résilier ou renégocier. Vous la voyez dans votre tableau de bord, triée de la plus proche à la plus lointaine." },
 ];
-const ATOUTS = [
-  { t: "Une vraie date limite", d: "Le préavis est déjà déduit : plus de calcul à la main, en jours, semaines ou mois." },
-  { t: "Les reconductions tacites repérées", d: "Voyez d'un coup d'œil ce qui se renouvelle tout seul si vous ne faites rien." },
-  { t: "L'historique des prix", d: "À chaque renouvellement, la variation du prix est conservée, en euros et en pourcentage." },
-  { t: "Vos données restent à vous", d: "Export CSV à tout moment, agenda compatible Outlook et Google Agenda." },
+const ATOUTS: { t: string; d: string; icone: "calendar" | "refresh" | "wallet" | "download" }[] = [
+  { icone: "calendar", t: "Une vraie date limite", d: "Le préavis est déjà déduit : plus de calcul à la main, en jours, semaines ou mois." },
+  { icone: "refresh", t: "Les reconductions tacites repérées", d: "Voyez d'un coup d'œil ce qui se renouvelle tout seul si vous ne faites rien." },
+  { icone: "wallet", t: "L'historique des prix", d: "À chaque renouvellement, la variation du prix est conservée, en euros et en pourcentage." },
+  { icone: "download", t: "Vos données restent à vous", d: "Export CSV à tout moment, agenda compatible Outlook et Google Agenda." },
 ];
 const FAQ: { q: string; r: string; lien?: { href: string; texte: string } }[] = [
   { q: "Dois-je tout saisir à la main ?", r: "Non. Déposez un PDF, même scanné : Préavéo lit la date d'expiration, le préavis et le montant. Vous pouvez aussi tout saisir à la main si vous préférez." },
@@ -86,7 +86,7 @@ export default function Landing() {
                 <Link href="/login?mode=inscription" className="inline-flex items-center gap-2 rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-ink/90">
                   Essayer Préavéo
                 </Link>
-                <a href="/demo" className="inline-flex items-center gap-2 rounded-xl bg-surface px-6 py-3.5 text-base font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
+                <a href="/demo" className="inline-flex items-center gap-2 rounded-xl bg-accent px-6 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-accent/90">Voir la démonstration</a>
                 {CONTACT_EMAIL && <a href={MAIL_DEMO} className="text-base font-semibold text-ink underline underline-offset-4 hover:text-accent">Demander une démo</a>}
               </div>
               <p className="mt-3 text-sm text-muted">Gratuit pendant la phase de test. La démonstration s'ouvre sans inscription.</p>
@@ -293,19 +293,22 @@ export default function Landing() {
           </div>
         </section>
 
-        <section aria-labelledby="t-atouts" className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-          <h2 id="t-atouts" className="font-display text-2xl sm:text-3xl">Ce que vous y gagnez</h2>
-          <dl className="mt-8 grid gap-x-10 gap-y-7 sm:grid-cols-2">
+        <section aria-labelledby="t-atouts" className="mx-auto max-w-6xl px-4 py-14 sm:px-6 sm:py-20">
+          <h2 id="t-atouts" className="font-display text-3xl sm:text-4xl">Ce que vous y gagnez</h2>
+          <p className="mt-3 max-w-2xl text-lg text-muted">Quatre choses que vous n'avez plus à garder en tête.</p>
+          <ul className="mt-10 grid gap-4 sm:grid-cols-2 sm:gap-5">
             {ATOUTS.map((a) => (
-              <div key={a.t} className="flex gap-3">
-                <Icon name="check" className="mt-1 shrink-0 text-good" />
+              <li key={a.t} className="flex gap-4 rounded-2xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6">
+                <span aria-hidden className="grid h-12 w-12 shrink-0 place-items-center rounded-xl bg-accent text-white">
+                  <Icon name={a.icone} size={22} />
+                </span>
                 <div>
-                  <dt className="font-semibold">{a.t}</dt>
-                  <dd className="mt-0.5 text-muted">{a.d}</dd>
+                  <h3 className="text-lg font-semibold leading-snug">{a.t}</h3>
+                  <p className="mt-1.5 text-muted">{a.d}</p>
                 </div>
-              </div>
+              </li>
             ))}
-          </dl>
+          </ul>
         </section>
 
         <section id="faq" aria-labelledby="t-faq" className="border-t border-line bg-surface">
@@ -376,6 +379,7 @@ export default function Landing() {
           <nav aria-label="Informations" className="flex flex-col gap-2">
             <span className="font-semibold text-ink">Informations</span>
             <Link href="/confidentialite" className="hover:text-ink">Confidentialité</Link>
+            <Link href="/mentions-legales" className="hover:text-ink">Mentions légales</Link>
             {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>}
             {CONTACT_EMAIL && <a href={MAIL_DEMO} className="hover:text-ink">Demander une démo</a>}
           </nav>
