@@ -211,8 +211,8 @@ export default function Landing() {
               <h2 id="t-etapes" className="font-display text-2xl sm:text-3xl">Comment ça marche</h2>
               <p className="text-sm text-white/65">Écrans d'exemple, données fictives</p>
             </div>
-            <ol className="mt-8 grid gap-6 md:grid-cols-3">
-              <li className="flex min-w-0 flex-col">
+            <ol className="mt-8 grid gap-6 md:grid-cols-3 md:grid-rows-[auto_1fr] md:gap-y-0">
+              <li className="flex min-w-0 flex-col md:row-span-2 md:grid md:grid-rows-subgrid">
                 <div className="flex items-start gap-3">
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white font-display text-ink">1</span>
                   <div>
@@ -237,7 +237,7 @@ export default function Landing() {
                   </div>
                 </div>
               </li>
-              <li className="flex min-w-0 flex-col">
+              <li className="flex min-w-0 flex-col md:row-span-2 md:grid md:grid-rows-subgrid">
                 <div className="flex items-start gap-3">
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white font-display text-ink">2</span>
                   <div>
@@ -262,7 +262,7 @@ export default function Landing() {
                   ))}
                 </div>
               </li>
-              <li className="flex min-w-0 flex-col">
+              <li className="flex min-w-0 flex-col md:row-span-2 md:grid md:grid-rows-subgrid">
                 <div className="flex items-start gap-3">
                   <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white font-display text-ink">3</span>
                   <div>
