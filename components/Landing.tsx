@@ -13,7 +13,7 @@ const TONS = {
 } as const;
 const eur = (n: number) => n.toLocaleString("fr-FR", { maximumFractionDigits: 0 }).replace(/\u202f|\u00a0/g, " ") + " €";
 const ETAPES = [
-  { t: "Déposez un document", d: "Un contrat, une assurance, une facture d'abonnement : un PDF, même scanné. Vous pouvez aussi tout saisir à la main ou importer votre tableau Excel." },
+  { t: "Déposez un document", d: "Un contrat, une assurance, une facture d'abonnement : un PDF, même scanné. Vous pouvez aussi tout saisir à la main, ou importer votre tableau enregistré en CSV." },
   { t: "Vérifiez ce qui a été trouvé", d: "Préavéo repère la date d'expiration, le préavis et le montant. Ce qui manque ou semble douteux est signalé : rien n'est inventé." },
   { t: "Agissez avant la date limite", d: "La date limite d'action, c'est l'expiration moins le préavis : le dernier jour pour résilier ou renégocier. Vous la voyez dans votre tableau de bord, triée de la plus proche à la plus lointaine." },
 ];
@@ -23,6 +23,22 @@ const ATOUTS = [
   { t: "L'historique des prix", d: "À chaque renouvellement, la variation du prix est conservée, en euros et en pourcentage." },
   { t: "Vos données restent à vous", d: "Export CSV à tout moment, agenda compatible Outlook et Google Agenda." },
 ];
+const PROBLEMES = [
+  { t: "Le tableau que personne ne met à jour", d: "Il en existe plusieurs versions, et personne ne sait laquelle est la bonne." },
+  { t: "Le rappel qui part avec son auteur", d: "L'alerte était dans l'agenda d'un collègue qui a changé de poste. Elle disparaît avec lui." },
+  { t: "Le fournisseur qui ne relance pas", d: "Un contrat peut se renouveler tout seul sans que personne ne vous écrive." },
+  { t: "Le préavis noyé dans les conditions", d: "La clause est en page 14, et la date limite tombe des semaines ou des mois avant l'expiration." },
+];
+const FAQ: { q: string; r: string; lien?: { href: string; texte: string } }[] = [
+  { q: "Dois-je tout saisir à la main ?", r: "Non. Déposez un PDF, même scanné : Préavéo lit la date d'expiration, le préavis et le montant. Vous pouvez aussi tout saisir à la main si vous préférez." },
+  { q: "Puis-je importer mon tableau Excel ?", r: "Oui, au format CSV. Enregistrez votre tableau en CSV depuis Excel, puis importez-le dans « Rappels et données ». Un modèle à remplir est téléchargeable au même endroit." },
+  { q: "Et si une date est mal lue ?", r: "Rien n'est enregistré sans votre accord. Les champs lus dans le document s'affichent pour vérification, ceux dont la lecture est incertaine sont signalés en jaune, et vous corrigez avant d'enregistrer." },
+  { q: "Pourquoi pas un simple rappel dans mon agenda ?", r: "Un rappel donne une date, sans son contexte. Préavéo calcule la date limite (expiration moins préavis), garde le document, le montant et l'historique des prix, et envoie des e-mails avant l'échéance. Si la personne qui suivait le contrat change de poste, l'information reste." },
+  { q: "Où sont stockés mes documents ?", r: "Chez Supabase, à Francfort (Union européenne), dans un espace privé accessible uniquement avec votre compte. Si vous utilisez la lecture automatique, le contenu du PDF est transmis à Anthropic (l'assistant Claude), ce qui peut se faire hors de l'Union européenne.", lien: { href: "/confidentialite", texte: "Voir la page de confidentialité" } },
+  { q: "Combien de temps faut-il pour démarrer ?", r: "Quelques minutes : créez un compte, déposez un premier document, vérifiez, enregistrez. Vous pouvez d'abord regarder la démonstration, sans inscription." },
+  { q: "Combien ça coûte ?", r: "Préavéo est gratuit pendant la phase de test. Le tarif sera annoncé avant tout passage payant, et vous pouvez exporter toutes vos données à tout moment." },
+];
+const MAIL_DEMO = "mailto:" + CONTACT_EMAIL + "?subject=" + encodeURIComponent("Demande de démonstration Préavéo");
 
 export default function Landing() {
   const LIGNES = lignesExemple();
@@ -45,9 +61,16 @@ export default function Landing() {
       "Logiciel en ligne de suivi des échéances de contrats, assurances, licences et abonnements pour TPE et PME : lecture automatique des PDF, date limite de résiliation, rappels par e-mail.",
     offers: { "@type": "Offer", price: "0", priceCurrency: "EUR" },
   };
+  const donneesFaq = {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: FAQ.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.r } })),
+  };
+  const vedette = LIGNES[LIGNES.length - 1];
   return (
     <div className="min-h-dvh">
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesStructurees) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(donneesFaq) }} />
       <header className="mx-auto flex max-w-6xl items-center gap-2 px-4 py-4 sm:gap-3 sm:px-6">
         <Logo className="text-ink !text-xl sm:!text-2xl" />
         <nav className="ml-auto flex items-center gap-1 sm:gap-2">
@@ -59,17 +82,71 @@ export default function Landing() {
 
       <main>
         <section className="mx-auto max-w-6xl px-4 pb-12 pt-10 sm:px-6 sm:pt-16">
-          <h1 className="max-w-3xl font-display text-4xl leading-[1.1] sm:text-6xl">Une échéance oubliée coûte plus cher qu'un rappel.</h1>
-          <p className="mt-5 max-w-2xl text-lg text-muted sm:text-xl">
-            Déposez un contrat en PDF : Préavéo lit la date d'expiration, le préavis et le montant à votre place, puis calcule la date limite pour résilier ou renégocier. Plus besoin de tout saisir à la main.
-          </p>
-          <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
-            <Link href="/login?mode=inscription" className="inline-flex items-center gap-2 rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-ink/90">
-              Essayer Préavéo
-            </Link>
-            <a href="/demo" className="inline-flex items-center gap-2 rounded-xl bg-surface px-6 py-3.5 text-base font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
+          <div className="grid items-center gap-10 lg:grid-cols-[1.2fr_0.8fr] lg:gap-14">
+            <div className="min-w-0">
+              <h1 className="font-display text-4xl leading-[1.1] sm:text-6xl">Sachez jusqu'à quand vous pouvez résilier vos contrats.</h1>
+              <p className="mt-5 max-w-xl text-lg text-muted sm:text-xl">
+                Importez un PDF : Préavéo lit la date d'expiration, le préavis et le montant, puis calcule la date limite pour résilier ou renégocier.
+              </p>
+              <div className="mt-8 flex flex-wrap items-center gap-x-5 gap-y-3">
+                <Link href="/login?mode=inscription" className="inline-flex items-center gap-2 rounded-xl bg-ink px-6 py-3.5 text-base font-semibold text-white shadow-sm hover:bg-ink/90">
+                  Essayer Préavéo
+                </Link>
+                <a href="/demo" className="inline-flex items-center gap-2 rounded-xl bg-surface px-6 py-3.5 text-base font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
+              </div>
+              <p className="mt-3 text-sm text-muted">
+                Gratuit pendant la phase de test. La démonstration s'ouvre sans inscription.
+                {CONTACT_EMAIL && (
+                  <>
+                    {" "}Une question ? <a href={MAIL_DEMO} className="font-medium text-ink underline underline-offset-4 hover:text-accent">Demander une démo</a>.
+                  </>
+                )}
+              </p>
+            </div>
+            <figure className="min-w-0 rounded-3xl bg-surface p-5 shadow-sm ring-1 ring-line sm:p-6" aria-label="Exemple fictif d'un contrat suivi dans Préavéo">
+              <figcaption className="flex items-center justify-between gap-3 text-sm text-muted">
+                <span>{vedette.nom}</span>
+                <span className="rounded bg-paper px-1.5 py-0.5 text-xs">Exemple fictif</span>
+              </figcaption>
+              <p className="mt-5 text-sm text-muted">Date limite pour agir</p>
+              <p className="font-display text-4xl leading-tight sm:text-5xl">
+                {vedette.jour} {vedette.mois}
+              </p>
+              <p className="mt-1">
+                <span className={`inline-block rounded-full px-2.5 py-1 text-xs font-semibold ${TONS[vedette.tone].pastille}`}>{vedette.label}</span>
+              </p>
+              <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 border-t border-line pt-4 text-sm">
+                <div>
+                  <dt className="text-muted">Expiration</dt>
+                  <dd className="font-medium">{vedette.exp}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Préavis</dt>
+                  <dd className="font-medium">{vedette.preavis}</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Coût</dt>
+                  <dd className="font-medium tabular-nums">{eur(vedette.cout)} par an</dd>
+                </div>
+                <div>
+                  <dt className="text-muted">Si rien n'est fait</dt>
+                  <dd className="font-medium">{vedette.tacite ? "Il se renouvelle" : "Il prend fin"}</dd>
+                </div>
+              </dl>
+            </figure>
           </div>
-          <p className="mt-3 text-sm text-muted">Gratuit pendant la phase de test. La démonstration s'ouvre sans inscription.</p>
+        </section>
+
+        <section aria-labelledby="t-probleme" className="mx-auto max-w-6xl px-4 pb-14 sm:px-6">
+          <h2 id="t-probleme" className="font-display text-2xl sm:text-3xl">Pourquoi les échéances passent à la trappe</h2>
+          <ul className="mt-6 grid gap-3 sm:grid-cols-2">
+            {PROBLEMES.map((p) => (
+              <li key={p.t} className="rounded-2xl bg-surface p-5 ring-1 ring-line">
+                <h3 className="font-semibold">{p.t}</h3>
+                <p className="mt-1 text-muted">{p.d}</p>
+              </li>
+            ))}
+          </ul>
         </section>
 
         <section id="apercu" aria-labelledby="t-apercu" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
@@ -148,6 +225,40 @@ export default function Landing() {
           </dl>
         </section>
 
+        <section id="faq" aria-labelledby="t-faq" className="border-t border-line bg-surface">
+          <div className="mx-auto max-w-3xl px-4 py-14 sm:px-6">
+            <h2 id="t-faq" className="font-display text-2xl sm:text-3xl">Questions fréquentes</h2>
+            <div className="mt-6 divide-y divide-line border-y border-line">
+              {FAQ.map((f) => (
+                <details key={f.q} className="group py-4">
+                  <summary className="flex cursor-pointer list-none items-start justify-between gap-4 font-semibold marker:hidden [&::-webkit-details-marker]:hidden">
+                    <span>{f.q}</span>
+                    <span aria-hidden className="mt-0.5 shrink-0 text-xl leading-none text-muted transition-transform group-open:rotate-45">+</span>
+                  </summary>
+                  <p className="mt-2 text-muted">
+                    {f.r}
+                    {f.lien && (
+                      <>
+                        {" "}
+                        <Link href={f.lien.href} className="font-medium text-ink underline underline-offset-4 hover:text-accent">{f.lien.texte}</Link>.
+                      </>
+                    )}
+                  </p>
+                </details>
+              ))}
+            </div>
+          </div>
+        </section>
+
+        <section className="mx-auto max-w-6xl px-4 pb-10 pt-14 text-center sm:px-6">
+          <h2 className="mx-auto max-w-2xl font-display text-2xl sm:text-3xl">Savez-vous quel préavis expire dans trois semaines ?</h2>
+          <p className="mx-auto mt-3 max-w-xl text-muted">Si la réponse demande plus de deux minutes de recherche, une liste claire des dates limites vous fera gagner du temps.</p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-x-5 gap-y-3">
+            <Link href="/login?mode=inscription" className="rounded-xl bg-ink px-6 py-3 font-semibold text-white hover:bg-ink/90">Essayer Préavéo</Link>
+            <a href="/demo" className="rounded-xl bg-surface px-6 py-3 font-semibold text-ink ring-1 ring-line hover:bg-paper">Voir la démonstration</a>
+          </div>
+        </section>
+
         <section aria-labelledby="t-confiance" className="mx-auto max-w-6xl px-4 pb-16 sm:px-6">
           <div className="rounded-3xl bg-ink px-6 py-10 text-white sm:px-10">
             <h2 id="t-confiance" className="font-display text-2xl sm:text-3xl">Vos documents restent privés</h2>
@@ -163,12 +274,24 @@ export default function Landing() {
       </main>
 
       <footer className="border-t border-line">
-        <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-2 px-4 py-6 text-sm text-muted sm:px-6">
-          <Logo className="!text-lg text-ink" />
-          <span>Préavéo est en phase de test.</span>
-          <Link href="/confidentialite" className="ml-auto hover:text-ink">Confidentialité</Link>
-          {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>}
-          <Link href="/login" className="hover:text-ink">Se connecter</Link>
+        <div className="mx-auto grid max-w-6xl gap-8 px-4 py-8 text-sm text-muted sm:grid-cols-[1.2fr_1fr_1fr] sm:px-6">
+          <div>
+            <Logo className="!text-lg text-ink" />
+            <p className="mt-2 max-w-xs">Suivi des échéances de contrats, assurances, licences et abonnements pour TPE et PME. Préavéo est en phase de test.</p>
+            <p className="mt-2">Fait en France.</p>
+          </div>
+          <nav aria-label="Préavéo" className="flex flex-col gap-2">
+            <span className="font-semibold text-ink">Préavéo</span>
+            <Link href="/demo" className="hover:text-ink">Démonstration</Link>
+            <a href="#faq" className="hover:text-ink">Questions fréquentes</a>
+            <Link href="/login" className="hover:text-ink">Se connecter</Link>
+          </nav>
+          <nav aria-label="Informations" className="flex flex-col gap-2">
+            <span className="font-semibold text-ink">Informations</span>
+            <Link href="/confidentialite" className="hover:text-ink">Confidentialité</Link>
+            {CONTACT_EMAIL && <a href={`mailto:${CONTACT_EMAIL}`} className="hover:text-ink">Contact</a>}
+            {CONTACT_EMAIL && <a href={MAIL_DEMO} className="hover:text-ink">Demander une démo</a>}
+          </nav>
         </div>
       </footer>
     </div>
