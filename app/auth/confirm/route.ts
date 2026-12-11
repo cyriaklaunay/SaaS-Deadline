@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
-import { createClient } from "@/lib/supabase/server";
+import { createServerClient } from "@supabase/ssr";
+import { cookies } from "next/headers";
 
 const TYPES = ["recovery", "email", "signup"] as const;
 type TypeLien = (typeof TYPES)[number];
@@ -22,8 +23,21 @@ export async function POST(req: Request) {
 
   if (!tokenHash || !(TYPES as readonly string[]).includes(type)) return invalide;
 
-  const supabase = await createClient();
+  // La réponse est créée avant, et les cookies de session sont écrits directement dessus :
+  // la session est ainsi forcément envoyée avec la redirection.
+  const reponse = NextResponse.redirect(new URL(destination, origine), 303);
+  const store = await cookies();
+  const supabase = createServerClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, {
+    cookies: {
+      getAll: () => store.getAll(),
+      setAll: (list) => list.forEach(({ name, value, options }) => reponse.cookies.set(name, value, options)),
+    },
+  });
   const { error } = await supabase.auth.verifyOtp({ type, token_hash: tokenHash });
-  if (error) return invalide;
-  return NextResponse.redirect(new URL(destination, origine), 303);
+  if (error) {
+    // Double clic : le lien a déjà servi, mais si la session existe, on continue quand même.
+    const { data } = await supabase.auth.getUser();
+    return data.user ? reponse : invalide;
+  }
+  return reponse;
 }
