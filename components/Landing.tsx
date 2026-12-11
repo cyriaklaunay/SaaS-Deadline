@@ -205,19 +205,90 @@ export default function Landing() {
           </div>
         </section>
 
-        <section aria-labelledby="t-etapes" className="border-y border-line bg-surface">
+        <section aria-labelledby="t-etapes" className="bg-ink text-white">
           <div className="mx-auto max-w-6xl px-4 py-14 sm:px-6">
-            <h2 id="t-etapes" className="font-display text-2xl sm:text-3xl">Comment ça marche</h2>
-            <ol className="mt-8 grid gap-8 md:grid-cols-3">
-              {ETAPES.map((e, i) => (
-                <li key={e.t} className="flex gap-4">
-                  <span className="grid size-9 shrink-0 place-items-center rounded-full bg-ink font-display text-white">{i + 1}</span>
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 id="t-etapes" className="font-display text-2xl sm:text-3xl">Comment ça marche</h2>
+              <p className="text-sm text-white/65">Écrans d'exemple, données fictives</p>
+            </div>
+            <ol className="mt-8 grid gap-6 md:grid-cols-3">
+              <li className="flex min-w-0 flex-col">
+                <div className="flex items-start gap-3">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white font-display text-ink">1</span>
                   <div>
-                    <h3 className="font-semibold">{e.t}</h3>
-                    <p className="mt-1 text-muted">{e.d}</p>
+                    <h3 className="font-semibold">{ETAPES[0].t}</h3>
+                    <p className="mt-1 text-sm text-white/75">{ETAPES[0].d}</p>
                   </div>
-                </li>
-              ))}
+                </div>
+                <div aria-hidden className="mt-5 rounded-2xl bg-surface p-4 text-ink shadow-sm">
+                  <div className="flex items-center gap-3 rounded-xl border-2 border-dashed border-line bg-paper/60 p-4">
+                    <span className="grid size-11 shrink-0 place-items-center rounded-full bg-accent-soft text-accent"><Icon name="upload" size={20} /></span>
+                    <span className="min-w-0 text-sm">
+                      <span className="block font-medium">Déposez un PDF pour remplir automatiquement</span>
+                      <span className="block text-muted">Contrat, assurance, facture…</span>
+                    </span>
+                  </div>
+                  <div className="mt-3 flex items-center gap-3 rounded-xl bg-good-soft px-4 py-3">
+                    <span className="grid size-8 shrink-0 place-items-center rounded-full bg-good text-white"><Icon name="check" size={16} /></span>
+                    <span className="min-w-0 text-sm">
+                      <span className="block truncate font-medium">contrat-maintenance.pdf</span>
+                      <span className="block text-good">Document lu</span>
+                    </span>
+                  </div>
+                </div>
+              </li>
+              <li className="flex min-w-0 flex-col">
+                <div className="flex items-start gap-3">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white font-display text-ink">2</span>
+                  <div>
+                    <h3 className="font-semibold">{ETAPES[1].t}</h3>
+                    <p className="mt-1 text-sm text-white/75">{ETAPES[1].d}</p>
+                  </div>
+                </div>
+                <div aria-hidden className="mt-5 flex-1 space-y-2.5 rounded-2xl bg-surface p-4 text-ink shadow-sm">
+                  {[
+                    { l: "Nom", v: vedette.nom, b: "détecté" },
+                    { l: "Expiration", v: vedette.exp, b: "détecté" },
+                    { l: "Préavis", v: vedette.preavis, b: "détecté" },
+                    { l: "Montant annuel", v: eur(vedette.cout), b: "à vérifier" },
+                  ].map((c) => (
+                    <div key={c.l}>
+                      <p className="mb-1 flex items-center gap-2 text-xs font-medium">
+                        {c.l}
+                        <span className={`rounded-full px-2 py-0.5 text-[11px] ${c.b === "à vérifier" ? "bg-near-soft text-near" : "bg-accent-soft text-accent"}`}>{c.b}</span>
+                      </p>
+                      <p className={`rounded-lg border px-3 py-2 text-sm ${c.b === "à vérifier" ? "border-near/50 bg-near-soft/50" : "border-accent/40 bg-accent-soft/40"}`}>{c.v}</p>
+                    </div>
+                  ))}
+                </div>
+              </li>
+              <li className="flex min-w-0 flex-col">
+                <div className="flex items-start gap-3">
+                  <span className="grid size-8 shrink-0 place-items-center rounded-full bg-white font-display text-ink">3</span>
+                  <div>
+                    <h3 className="font-semibold">{ETAPES[2].t}</h3>
+                    <p className="mt-1 text-sm text-white/75">{ETAPES[2].d}</p>
+                  </div>
+                </div>
+                <div aria-hidden className="mt-5 rounded-2xl bg-surface p-4 text-ink shadow-sm">
+                  <div className="relative flex items-center gap-4 rounded-xl bg-paper py-4 pl-5 pr-4">
+                    <span className={`absolute inset-y-3 left-0 w-1 rounded-r ${TONS[vedette.tone].rail}`} />
+                    <div className="w-16 shrink-0 text-center">
+                      <span className="block text-[11px] leading-tight text-muted">Date limite</span>
+                      <span className="block text-xs text-muted">{vedette.mois}</span>
+                      <span className="block font-display text-3xl leading-none tabular-nums">{vedette.jour}</span>
+                    </div>
+                    <div className="min-w-0 text-sm">
+                      <p className="font-medium">{vedette.nom}</p>
+                      <p className="text-muted">Expiration le {vedette.exp}</p>
+                    </div>
+                  </div>
+                  <p className="mt-3 flex items-center justify-between gap-2 text-sm">
+                    <span className={`rounded-full px-2.5 py-1 text-xs font-semibold ${TONS[vedette.tone].pastille}`}>{vedette.label}</span>
+                    <span className="tabular-nums text-muted">{eur(vedette.cout)} par an</span>
+                  </p>
+                </div>
+              </li>
             </ol>
           </div>
         </section>
