@@ -59,9 +59,18 @@ export type Element = {
   preavis_jours: number;
   preavis_valeur: number;
   preavis_unite: UnitePreavis;
+  /** false = préavis non renseigné (à ne pas confondre avec « pas de préavis », valeur 0). */
+  preavis_connu: boolean;
   statut: StatutElement;
   tacite_reconduction: boolean;
+  /** false = le document n'en parle pas (à ne pas confondre avec « non »). */
+  tacite_connue: boolean;
+  /** true = le document indique que la période d'engagement est terminée. */
+  engagement_termine: boolean;
+  /** Prix HT par période. Tous les totaux sont en HT. */
   montant: number | null;
+  /** Prix TTC par période, s'il est connu. Jamais additionné au HT. */
+  montant_ttc: number | null;
   periodicite: Periodicite;
   /** Durée d'un engagement (en mois), distincte de la fréquence de paiement. null = inconnue. */
   duree_engagement_mois: number | null;
@@ -137,6 +146,12 @@ export function joursRestants(dateIso: string, from = new Date()) {
   return Math.round((parse(dateIso).getTime() - today) / 86_400_000);
 }
 
+export function ajouterJours(iso: string, jours: number) {
+  const d = parse(iso);
+  d.setUTCDate(d.getUTCDate() + jours);
+  return fmt(d);
+}
+
 /** Ajoute des mois sans déborder (31 janv. + 1 mois = 28 févr., pas 3 mars). */
 export function ajouterMois(iso: string, mois: number) {
   const d = parse(iso);
@@ -157,6 +172,11 @@ export function libellePreavis(valeur: number, unite: UnitePreavis) {
   if (valeur <= 0) return "Pas de préavis";
   const u = UNITE_LABELS[unite];
   return `${valeur} ${valeur > 1 ? u.plusieurs : u.un}`;
+}
+
+/** Libellé du préavis d'une échéance, en distinguant « pas de préavis » et « non renseigné ». */
+export function preavisDe(e: Pick<Element, "preavis_valeur" | "preavis_unite" | "preavis_connu">) {
+  return e.preavis_connu === false ? "Non renseigné" : libellePreavis(e.preavis_valeur, e.preavis_unite);
 }
 
 /**

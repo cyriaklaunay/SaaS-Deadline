@@ -3,7 +3,7 @@ import { useEffect, useMemo, useState, useTransition } from "react";
 import Link from "next/link";
 import {
   TYPES, TYPE_LABELS, STATUT_LABELS, aujourdhuiParis, coutAnnuel, dateLimite, estActif, fmtDate, fmtEur, fmtPct, genereDesDepenses, joursRestants,
-  libellePreavis, statut, variation,
+  preavisDe, statut, variation,
   type Historique, type Item, type Reglages, type StatutElement, type Tone, type TypeElement,
 } from "@/lib/types";
 import { changerStatut } from "@/app/(app)/actions";
@@ -75,6 +75,8 @@ export default function Dashboard({
   const recurrentes = enDepenses.filter((l) => l.e.periodicite !== "unique" && l.e.montant);
   const total = recurrentes.reduce((s, l) => s + coutAnnuel(l.e), 0);
   const uniques = enDepenses.filter((l) => l.e.periodicite === "unique" && l.e.montant).reduce((s, l) => s + (l.e.montant ?? 0), 0);
+  // Prix connus en TTC seulement : signalés, jamais additionnés aux montants HT.
+  const sansHt = enDepenses.filter((l) => l.e.montant == null && l.e.montant_ttc != null).length;
   const prochaine = suivies.find((l) => l.jours !== null && l.jours >= 0);
 
   const compte: Record<Vue, number> = {
@@ -164,7 +166,7 @@ export default function Dashboard({
 
   function renouvelerLocal(e: Item, date: string, montant: number | null) {
     const nouveau = montant ?? e.montant;
-    setLocaux((l) => l.map((x) => (x.id === e.id ? { ...x, date_echeance: date, montant: nouveau, statut: "actif" } : x)));
+    setLocaux((l) => l.map((x) => (x.id === e.id ? { ...x, date_echeance: date, montant: nouveau, montant_ttc: nouveau === x.montant ? x.montant_ttc : null, engagement_termine: false, statut: "actif" } : x)));
     setHistoLocal((h) => [
       { id: `demo-h-${Date.now()}`, element_id: e.id, nom: e.nom, date_renouvellement: aujourdhuiParis(), ancienne_echeance: e.date_echeance, nouvelle_echeance: date, ancien_montant: e.montant, nouveau_montant: nouveau },
       ...h,
@@ -243,7 +245,7 @@ export default function Dashboard({
               />
               <Indicateur
                 icone="wallet" label="Dépenses annuelles" valeur={total > 0 ? fmtEur(total) : "—"}
-                detail={total > 0 ? `récurrentes, ${fmtEur(total / 12)} par mois` : "ajoutez des montants"}
+                detail={total > 0 ? `récurrentes HT, ${fmtEur(total / 12)} par mois` : "ajoutez des montants"}
               />
               <Indicateur
                 icone="refresh" label="Reconductions tacites" valeur={String(tacites.length)}
@@ -393,6 +395,11 @@ export default function Dashboard({
                   {uniques > 0 && (
                     <p className="mt-3 text-sm text-muted">
                       Hors récurrent : <span className="tabular-nums text-ink">{fmtEur(uniques)}</span> de paiements uniques.
+                    </p>
+                  )}
+                  {sansHt > 0 && (
+                    <p className="mt-3 text-sm text-muted">
+                      {sansHt > 1 ? `${sansHt} échéances n'ont` : "1 échéance n'a"} qu'un prix TTC : non compté dans ces totaux HT.
                     </p>
                   )}
                 </section>
@@ -593,9 +600,9 @@ function Rangee({
           </p>
           <p className="text-sm text-muted">
             {e.date_echeance ? (
-              <>Expiration le {fmtDate(e.date_echeance, "court")} · {libellePreavis(e.preavis_valeur, e.preavis_unite).replace("Pas de préavis", "sans préavis").replace(/^(\d)/, "préavis $1")}</>
+              <>Expiration le {fmtDate(e.date_echeance, "court")} · {preavisDe(e).replace("Pas de préavis", "sans préavis").replace("Non renseigné", "préavis non renseigné").replace(/^(\d)/, "préavis $1")}</>
             ) : (
-              "Pas de date d'expiration"
+              e.engagement_termine ? "Engagement terminé, pas de date d'expiration" : "Pas de date d'expiration"
             )}
           </p>
         </div>
@@ -608,6 +615,8 @@ function Rangee({
             <p className="mt-1 text-xs tabular-nums text-muted">{fmtEur(annuel)} par an</p>
           ) : e.montant ? (
             <p className="mt-1 text-xs tabular-nums text-muted">{fmtEur(e.montant)}</p>
+          ) : e.montant_ttc ? (
+            <p className="mt-1 text-xs tabular-nums text-muted">{fmtEur(e.montant_ttc)} TTC</p>
           ) : null}
         </div>
         <div className="flex items-center gap-1.5">

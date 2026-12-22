@@ -2,7 +2,7 @@ import { fmtDate, type Element } from "./types";
 
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
-export type LigneMail = { e: Pick<Element, "nom" | "fournisseur" | "tacite_reconduction">; limite: string; jours: number };
+export type LigneMail = { e: Pick<Element, "nom" | "fournisseur" | "tacite_reconduction" | "preavis_connu">; limite: string; jours: number };
 
 /** Corps HTML d'un e-mail Préavéo (rappels ou test). Tout texte venant de l'utilisateur est échappé. */
 export function construireEmail({
@@ -15,7 +15,8 @@ export function construireEmail({
     .map(
       ({ e, limite, jours }) =>
         `<li style="margin:0 0 8px"><b>${esc(e.nom)}</b>${e.fournisseur ? ` (${esc(e.fournisseur)})` : ""} — ${quand(jours)}` +
-        ` (${fmtDate(limite)})${e.tacite_reconduction ? " — reconduction tacite : résiliez avant cette date pour éviter le renouvellement" : ""}</li>`
+        ` (${fmtDate(limite)})${e.tacite_reconduction ? " — reconduction tacite : résiliez avant cette date pour éviter le renouvellement" : ""}` +
+        `${e.preavis_connu === false ? " — préavis non renseigné : la vraie date limite peut être plus tôt" : ""}</li>`
     )
     .join("");
 

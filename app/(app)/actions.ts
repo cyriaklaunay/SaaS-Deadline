@@ -17,8 +17,8 @@ export type Resultat = { ok: true } | { ok: false; error: string };
 
 type Valeurs = {
   nom: string; type: string; periodicite: string; fournisseur: string | null; date_debut: string | null;
-  date_echeance: string | null; preavis_valeur: number; preavis_unite: UnitePreavis; preavis_jours: number;
-  tacite_reconduction: boolean; montant: number | null; notes: string | null; duree_engagement_mois: number | null;
+  date_echeance: string | null; preavis_valeur: number; preavis_unite: UnitePreavis; preavis_jours: number; preavis_connu: boolean;
+  tacite_reconduction: boolean; tacite_connue: boolean; engagement_termine: boolean; montant: number | null; montant_ttc: number | null; notes: string | null; duree_engagement_mois: number | null;
 };
 type Lu = { error: string } | { valeurs: Valeurs };
 
@@ -39,6 +39,8 @@ function lire(fd: FormData): Lu {
   const unite = (texte("preavis_unite") || "jours") as UnitePreavis;
   const preavis = texte("preavis_valeur") === "" ? 0 : Number(texte("preavis_valeur"));
   const montant = nombre("montant");
+  const montantTtc = nombre("montant_ttc");
+  const tacite = texte("tacite");
   const dureeBrute = texte("duree_engagement_mois");
   const duree = dureeBrute === "" ? null : Number(dureeBrute);
 
@@ -49,6 +51,8 @@ function lire(fd: FormData): Lu {
   if (!(UNITES as readonly string[]).includes(unite)) return { error: "Choisissez jours, semaines ou mois pour le préavis." };
   if (!Number.isInteger(preavis) || preavis < 0 || preavis > 999) return { error: "Le préavis doit être un nombre entier, par exemple 30." };
   if (montant !== null && (Number.isNaN(montant) || montant < 0)) return { error: "Le montant doit être un nombre, par exemple 1200 ou 59,90." };
+  if (montantTtc !== null && (Number.isNaN(montantTtc) || montantTtc < 0)) return { error: "Le montant TTC doit être un nombre, par exemple 1200 ou 59,90." };
+  if (montant !== null && montantTtc !== null && montantTtc < montant) return { error: "Le montant TTC ne peut pas être inférieur au montant HT." };
   if (duree !== null && (!Number.isInteger(duree) || duree < 1 || duree > 120)) return { error: "La durée d'engagement doit être un nombre entier de mois, par exemple 12." };
   if (!(TYPES as readonly string[]).includes(type)) return { error: "Choisissez un type." };
   if (!(PERIODES as readonly string[]).includes(periodicite)) return { error: "Choisissez à quelle fréquence vous payez." };
@@ -64,8 +68,12 @@ function lire(fd: FormData): Lu {
       preavis_valeur: preavis,
       preavis_unite: unite,
       preavis_jours: preavisEnJours(preavis, unite),
-      tacite_reconduction: fd.get("tacite_reconduction") === "on",
+      preavis_connu: texte("preavis_valeur") !== "",
+      tacite_reconduction: tacite === "oui",
+      tacite_connue: tacite === "oui" || tacite === "non",
+      engagement_termine: fd.get("engagement_termine") === "on",
       montant,
+      montant_ttc: montantTtc,
       duree_engagement_mois: duree,
       notes: texte("notes") || null,
     },
@@ -263,7 +271,8 @@ export async function importerLignes(lignes: LigneImport[]): Promise<ResultatImp
       (l.date_echeance === null || datePlausible(l.date_echeance)) &&
       (l.date_debut === null || datePlausible(l.date_debut)) &&
       !(l.date_echeance && l.date_debut && l.date_debut > l.date_echeance) &&
-      (l.montant === null || (Number.isFinite(l.montant) && l.montant >= 0));
+      (l.montant === null || (Number.isFinite(l.montant) && l.montant >= 0)) &&
+      (l.montant_ttc === null || (Number.isFinite(l.montant_ttc) && l.montant_ttc >= (l.montant ?? 0)));
     if (!ok) return { ok: false, error: "Le fichier contient des données non valides. Rechargez-le." };
     propres.push({
       ...l,
@@ -271,6 +280,8 @@ export async function importerLignes(lignes: LigneImport[]): Promise<ResultatImp
       fournisseur: l.fournisseur ? String(l.fournisseur).slice(0, 200) : null,
       notes: l.notes ? String(l.notes).slice(0, 2000) : null,
       tacite_reconduction: Boolean(l.tacite_reconduction),
+      tacite_connue: Boolean(l.tacite_connue),
+      preavis_connu: Boolean(l.preavis_connu),
       preavis_jours: preavisEnJours(l.preavis_valeur, l.preavis_unite),
     });
   }

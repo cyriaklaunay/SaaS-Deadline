@@ -44,9 +44,9 @@ export function FormRenouvellement({ e, onClose, onDone, local }: { e: Item & { 
         <span className="mt-1 block text-xs text-muted">{e.duree_engagement_mois ? `Proposée d'après la durée d'engagement (${e.duree_engagement_mois} mois).` : "Proposée d'après la fréquence de paiement."} Modifiez-la si besoin.</span>
       </label>
       <label className="block">
-        <span className="mb-1 block text-sm font-medium">Montant (€)</span>
+        <span className="mb-1 block text-sm font-medium">Montant HT (€)</span>
         <input inputMode="decimal" value={montant} onChange={(x) => setMontant(x.target.value)} placeholder="Laissez vide si inchangé" className={champ} />
-        {e.montant != null && <span className="mt-1 block text-xs text-muted">Montant actuel : {fmtEur(e.montant)}.</span>}
+        {e.montant != null && <span className="mt-1 block text-xs text-muted">Montant actuel : {fmtEur(e.montant)} HT.{e.montant_ttc != null && " Si le prix change, le TTC sera vidé : complétez-le ensuite avec « Modifier »."}</span>}
       </label>
       {v && (
         <p className={`rounded-lg px-3 py-2.5 text-sm ${v.delta > 0 ? "bg-late-soft text-late" : "bg-good-soft text-good"}`}>
