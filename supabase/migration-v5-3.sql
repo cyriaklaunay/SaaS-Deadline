@@ -43,3 +43,13 @@ $$;
 
 revoke all on function public.renouveler_element(uuid, date, numeric) from public, anon;
 grant execute on function public.renouveler_element(uuid, date, numeric) to authenticated;
+
+-- Prévient l'API Supabase que la table a changé.
+notify pgrst, 'reload schema';
+
+-- Vérification : le résultat doit afficher 4 lignes.
+select column_name as colonne_ajoutee
+  from information_schema.columns
+ where table_schema = 'public' and table_name = 'elements'
+   and column_name in ('montant_ttc', 'preavis_connu', 'tacite_connue', 'engagement_termine')
+ order by 1;

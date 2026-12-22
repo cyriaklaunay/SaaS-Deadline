@@ -94,7 +94,10 @@ export async function ajouterElement(fd: FormData): Promise<Resultat> {
   const document_path = String(fd.get("document_path") ?? "") || null;
   if (!cheminValide(document_path, auth.user.id)) return { ok: false, error: "Document non valide. Importez-le à nouveau." };
   const { error } = await supabase.from("elements").insert({ ...lu.valeurs, document_path });
-  if (error) return { ok: false, error: "L'enregistrement a échoué. Réessayez dans un instant." };
+  if (error) {
+    console.error("ajouterElement", error.code, error.message);
+    return { ok: false, error: "L'enregistrement a échoué. Réessayez dans un instant." };
+  }
   await nettoyerDocumentsOrphelins(supabase, auth.user.id);
   revalidatePath("/");
   return { ok: true };
@@ -105,7 +108,10 @@ export async function modifierElement(id: string, fd: FormData): Promise<Resulta
   if ("error" in lu) return { ok: false, error: lu.error };
   const supabase = await createClient();
   const { data, error } = await supabase.from("elements").update(lu.valeurs).eq("id", id).select("id");
-  if (error) return { ok: false, error: "La modification a échoué. Réessayez dans un instant." };
+  if (error) {
+    console.error("modifierElement", error.code, error.message);
+    return { ok: false, error: "La modification a échoué. Réessayez dans un instant." };
+  }
   // Aucune ligne modifiée : l'échéance a été supprimée entre-temps (ou n'est pas à vous). Ne pas annoncer un succès.
   if (!data || data.length === 0) return { ok: false, error: "Cette échéance n'existe plus. Rechargez la page." };
   revalidatePath("/");
@@ -305,7 +311,10 @@ export async function importerLignes(lignes: LigneImport[]): Promise<ResultatImp
 
   if (nouvelles.length > 0) {
     const { error } = await supabase.from("elements").insert(nouvelles);
-    if (error) return { ok: false, error: "L'import a échoué. Aucune ligne n'a été enregistrée." };
+    if (error) {
+      console.error("importerLignes", error.code, error.message);
+      return { ok: false, error: "L'import a échoué. Aucune ligne n'a été enregistrée." };
+    }
   }
   revalidatePath("/");
   return { ok: true, importes: nouvelles.length, doublons };
