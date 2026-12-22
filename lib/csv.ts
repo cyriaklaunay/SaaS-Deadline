@@ -14,8 +14,11 @@ export type LigneImport = {
   date_echeance: string | null;
   preavis_valeur: number;
   preavis_unite: UnitePreavis;
+  preavis_connu: boolean;
   tacite_reconduction: boolean;
+  tacite_connue: boolean;
   montant: number | null;
+  montant_ttc: number | null;
   periodicite: Periodicite;
   notes: string | null;
 };
@@ -30,7 +33,7 @@ export const MAX_LIGNES_IMPORT = 500;
 
 export const ENTETES = [
   "Nom", "Fournisseur", "Type", "Statut", "Date de début", "Date d'expiration", "Date limite d'action",
-  "Préavis", "Reconduction tacite", "Montant par période", "Fréquence", "Coût annuel estimé", "Notes",
+  "Préavis", "Reconduction tacite", "Montant par période", "Montant TTC par période", "Fréquence", "Coût annuel estimé", "Notes",
 ] as const;
 
 const sansAccent = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "");
@@ -76,7 +79,8 @@ const COLONNES: Record<string, string[]> = {
   echeance: ["echeance", "date echeance", "date d echeance", "date de fin", "fin", "expiration", "date d expiration"],
   preavis: ["preavis", "delai de preavis"],
   tacite: ["reconduction tacite", "tacite reconduction", "reconduction", "tacite"],
-  montant: ["montant", "prix", "montant ht", "montant par periode", "cout"],
+  montant: ["montant", "prix", "montant ht", "montant par periode", "montant ht par periode", "cout"],
+  montant_ttc: ["montant ttc", "prix ttc", "montant ttc par periode"],
   frequence: ["frequence", "periodicite", "paiement"],
   notes: ["notes", "note", "commentaire", "commentaires", "remarques"],
 };
@@ -168,6 +172,11 @@ export function normaliserLigne(c: Record<string, string>): { ok: true; ligne: L
   const montant = montantBrut ? lireMontant(montantBrut) : null;
   if (montantBrut && montant === undefined) return { ok: false, message: `montant illisible (« ${montantBrut} »)` };
 
+  const ttcBrut = (c.montant_ttc ?? "").trim();
+  const montantTtc = ttcBrut ? lireMontant(ttcBrut) : null;
+  if (ttcBrut && montantTtc === undefined) return { ok: false, message: `montant TTC illisible (« ${ttcBrut} »)` };
+  if (montant != null && montantTtc != null && montantTtc < montant) return { ok: false, message: "le montant TTC est inférieur au montant HT" };
+
   const preavis = lirePreavis(c.preavis ?? "");
   if (!preavis) return { ok: false, message: `préavis illisible (« ${c.preavis} »), par exemple 30 jours ou 2 mois` };
 
@@ -188,8 +197,11 @@ export function normaliserLigne(c: Record<string, string>): { ok: true; ligne: L
       date_echeance: echeance ?? null,
       preavis_valeur: preavis.valeur,
       preavis_unite: preavis.unite,
+      preavis_connu: (c.preavis ?? "").trim() !== "",
       tacite_reconduction: oui(c.tacite ?? ""),
+      tacite_connue: (c.tacite ?? "").trim() !== "",
       montant: montant ?? null,
+      montant_ttc: montantTtc ?? null,
       periodicite,
       notes: nettoyer(c.notes ?? "") || null,
     },
@@ -241,9 +253,10 @@ export function construireCsv(elements: Element[]) {
         fr(e.date_debut),
         fr(e.date_echeance),
         fr(limite),
-        e.preavis_valeur > 0 ? libellePreavis(e.preavis_valeur, e.preavis_unite) : "",
-        e.tacite_reconduction ? "Oui" : "Non",
+        e.preavis_connu === false ? "" : libellePreavis(e.preavis_valeur, e.preavis_unite),
+        e.tacite_reconduction ? "Oui" : e.tacite_connue === false ? "" : "Non",
         e.montant != null ? nombre(e.montant) : "",
+        e.montant_ttc != null ? nombre(e.montant_ttc) : "",
         PERIODE_LABELS[e.periodicite],
         annuel > 0 ? nombre(annuel) : "",
         proteger(e.notes ?? ""),
@@ -259,8 +272,8 @@ export const MODELE_CSV = "\uFEFF" + ENTETES.join(";") + "\r\n";
 export const EXEMPLE_CSV =
   MODELE_CSV +
   [
-    ["Exemple : assurance des locaux (à supprimer)", "Assureur Exemple", "Assurance", "En cours", "01/01/2026", "01/01/2027", "", "2 mois", "Oui", "1200", "Chaque année", "", "Ligne d'exemple"],
-    ["Exemple : licence sans échéance (à supprimer)", "Éditeur Exemple", "Licence", "En cours", "", "", "", "", "Non", "850", "Paiement unique", "", ""],
+    ["Exemple : assurance des locaux (à supprimer)", "Assureur Exemple", "Assurance", "En cours", "01/01/2026", "01/01/2027", "", "2 mois", "Oui", "1200", "", "Chaque année", "", "Ligne d'exemple"],
+    ["Exemple : licence sans échéance (à supprimer)", "Éditeur Exemple", "Licence", "En cours", "", "", "", "", "Non", "850", "1020", "Paiement unique", "", ""],
   ].map((l) => l.join(";")).join("\r\n") + "\r\n";
 
 export { UNITES };

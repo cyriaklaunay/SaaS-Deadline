@@ -4,7 +4,8 @@ MVP : import de PDF, détection des dates par IA (Claude), tableau de bord, rapp
 
 ## Mise en route (≈ 20 min)
 
-1. **Supabase** : créez un projet (région UE), puis collez `supabase/schema.sql` dans *SQL Editor*.
+1. **Supabase** : créez un projet (région UE), puis exécutez `supabase/installation-complete.sql` dans *SQL Editor*.
+   (Base existante : exécutez seulement les fichiers `migration-…` qui manquent, dans l'ordre.)
    Dans *Authentication > Providers > Email*, désactivez « Confirm email » pour tester plus vite.
 2. **Variables** : `cp .env.example .env.local` et remplissez-les
    (clés Supabase dans *Project Settings > API*, clé Anthropic, clé Resend, `CRON_SECRET` = une longue chaîne aléatoire).

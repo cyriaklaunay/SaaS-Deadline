@@ -7,7 +7,7 @@ const plus = (jours: number) => new Date(ajd().getTime() + jours * 86_400_000).t
 
 type Modele = {
   nom: string; fournisseur: string | null; type: Item["type"]; statut?: Item["statut"]; dans: number | null;
-  pv: number; pu: UnitePreavis; tacite?: boolean; montant: number | null; periodicite: Item["periodicite"];
+  pv: number; pu: UnitePreavis; tacite?: boolean; montant: number | null; ttc?: number; periodicite: Item["periodicite"]; muet?: boolean;
   engagement?: number; notes?: string;
 };
 
@@ -16,10 +16,10 @@ const MODELES: Modele[] = [
   { nom: "Assurance des locaux", fournisseur: "Assureur Exemple", type: "assurance", dans: 40, pv: 15, pu: "jours", tacite: true, montant: 1200, periodicite: "annuel" },
   { nom: "Licence antivirus", fournisseur: "Éditeur Exemple", type: "licence", dans: 100, pv: 1, pu: "mois", tacite: true, montant: 480, periodicite: "annuel" },
   { nom: "Contrat de maintenance", fournisseur: "Prestataire Exemple", type: "contrat", dans: 220, pv: 90, pu: "jours", tacite: true, montant: 1800, periodicite: "annuel" },
-  { nom: "Abonnement internet fibre", fournisseur: "Opérateur Exemple", type: "abonnement", dans: 75, pv: 1, pu: "mois", montant: 59.9, periodicite: "mensuel", engagement: 24, notes: "Payé chaque mois, engagement de 24 mois." },
+  { nom: "Abonnement internet fibre", fournisseur: "Opérateur Exemple", type: "abonnement", dans: 75, pv: 1, pu: "mois", montant: 59.9, ttc: 71.88, periodicite: "mensuel", engagement: 24, notes: "Payé chaque mois, engagement de 24 mois." },
   { nom: "Location du photocopieur", fournisseur: "Bureautique Exemple", type: "equipement", statut: "negociation", dans: 130, pv: 3, pu: "mois", montant: 150, periodicite: "trimestriel", notes: "En discussion pour baisser le loyer." },
   { nom: "Ancien contrat de téléphonie", fournisseur: "Opérateur Exemple", type: "contrat", statut: "resilie", dans: 25, pv: 30, pu: "jours", montant: 45, periodicite: "mensuel", notes: "Résilié : encore payé jusqu'à la fin du contrat." },
-  { nom: "Garantie du serveur", fournisseur: null, type: "garantie", dans: null, pv: 0, pu: "jours", montant: null, periodicite: "unique", notes: "Pas de date indiquée sur le document." },
+  { nom: "Garantie du serveur", fournisseur: null, type: "garantie", dans: null, pv: 0, pu: "jours", montant: null, periodicite: "unique", muet: true, notes: "Pas de date indiquée sur le document." },
 ];
 
 export function demoElements(): Item[] {
@@ -33,9 +33,13 @@ export function demoElements(): Item[] {
     preavis_jours: preavisEnJours(m.pv, m.pu),
     preavis_valeur: m.pv,
     preavis_unite: m.pu,
+    preavis_connu: !m.muet,
     statut: m.statut ?? "actif",
     tacite_reconduction: m.tacite ?? false,
+    tacite_connue: !m.muet,
+    engagement_termine: false,
     montant: m.montant,
+    montant_ttc: m.ttc ?? null,
     periodicite: m.periodicite,
     duree_engagement_mois: m.engagement ?? null,
     document_path: null,

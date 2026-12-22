@@ -1,7 +1,7 @@
 "use client";
 import {
   PERIODE_LABELS, PERIODE_SUFFIXE, STATUT_LABELS, TYPE_LABELS, coutAnnuel, dateLimite, fmtDate, fmtEur, fmtPct,
-  joursRestants, libellePreavis, statut, variation, type Historique, type Item,
+  joursRestants, preavisDe, statut, variation, type Historique, type Item,
 } from "@/lib/types";
 import { Icon } from "./icons";
 import { Infobulle } from "./menus";
@@ -15,6 +15,10 @@ function Info({ label, aide, children }: { label: string; aide?: string; childre
   );
 }
 
+function Ttc({ n }: { n: number }) {
+  return <span className="block text-sm font-normal text-muted">{fmtEur(n)} TTC</span>;
+}
+
 /** Fiche complète d'une échéance : toutes les informations, le document et l'historique des renouvellements. */
 export default function Fiche({
   e, historique, onModifier, onClose,
@@ -22,6 +26,7 @@ export default function Fiche({
   const limite = dateLimite(e);
   const s = limite ? statut(joursRestants(limite)) : null;
   const annuel = coutAnnuel(e);
+  const annuelTtc = coutAnnuel({ montant: e.montant_ttc, periodicite: e.periodicite });
 
   return (
     <div className="space-y-6">
@@ -39,7 +44,13 @@ export default function Fiche({
             {s && <span className="text-muted"> ({s.label.toLowerCase()})</span>}
             <span className="mt-0.5 block text-muted">
               Dernier jour pour agir avant l'expiration du {fmtDate(e.date_echeance!)}.
+              {e.preavis_connu === false && " Préavis non renseigné : la vraie date limite peut être plus tôt."}
             </span>
+          </p>
+        ) : e.engagement_termine ? (
+          <p className="text-sm">
+            <strong className="font-semibold text-ink">Engagement terminé, d'après le document.</strong>
+            <span className="mt-0.5 block">Aucune date limite trouvée. C'est le bon moment pour comparer ou renégocier ; vérifiez le préavis dans votre contrat.</span>
           </p>
         ) : (
           <p className="text-sm">Pas d'échéance : aucun rappel n'est envoyé. Ajoutez une date avec « Modifier » pour être prévenu.</p>
@@ -48,14 +59,18 @@ export default function Fiche({
 
       <dl className="grid gap-x-6 gap-y-4 sm:grid-cols-2">
         <Info label="Date d'expiration">{e.date_echeance ? fmtDate(e.date_echeance) : "Non renseignée"}</Info>
-        <Info label="Préavis" aide="Délai à respecter avant l'expiration pour résilier ou renégocier.">{libellePreavis(e.preavis_valeur, e.preavis_unite)}</Info>
+        <Info label="Préavis" aide="Délai à respecter avant l'expiration pour résilier ou renégocier.">{preavisDe(e)}</Info>
         <Info label="Date de début">{e.date_debut ? fmtDate(e.date_debut) : "Non renseignée"}</Info>
-        <Info label="Reconduction tacite" aide="Le contrat se renouvelle automatiquement si vous ne le résiliez pas à temps.">{e.tacite_reconduction ? "Oui, se renouvelle seul" : "Non"}</Info>
-        <Info label="Montant par période (HT)">{e.montant != null ? fmtEur(e.montant) : "Non renseigné"}</Info>
+        <Info label="Reconduction tacite" aide="Le contrat se renouvelle automatiquement si vous ne le résiliez pas à temps.">{e.tacite_reconduction ? "Oui, se renouvelle seul" : e.tacite_connue === false ? "Non renseignée" : "Non"}</Info>
+        <Info label="Montant par période (HT)">
+          {e.montant != null ? fmtEur(e.montant) : "Non renseigné"}
+          {e.montant_ttc != null && <Ttc n={e.montant_ttc} />}
+        </Info>
         <Info label="Fréquence de paiement">{PERIODE_LABELS[e.periodicite]}</Info>
         <Info label="Durée d'engagement" aide="La durée du contrat, distincte du rythme de paiement.">{e.duree_engagement_mois ? `${e.duree_engagement_mois} mois` : "Non renseignée"}</Info>
-        <Info label="Coût annuel estimé">
-          {annuel > 0 ? `${fmtEur(annuel)} ${PERIODE_SUFFIXE.annuel}` : e.montant != null ? "Paiement unique, non récurrent" : "—"}
+        <Info label="Coût annuel estimé (HT)">
+          {annuel > 0 ? `${fmtEur(annuel)} ${PERIODE_SUFFIXE.annuel}` : e.periodicite === "unique" && (e.montant ?? e.montant_ttc) != null ? "Paiement unique, non récurrent" : "—"}
+          {annuelTtc > 0 && <Ttc n={annuelTtc} />}
         </Info>
       </dl>
 

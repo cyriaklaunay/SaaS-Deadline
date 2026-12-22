@@ -44,7 +44,7 @@ export async function GET() {
       `${e.id}-limite`,
       limite,
       `À traiter : ${e.nom}`,
-      `Date limite pour résilier ou renégocier${fournisseur}.${e.tacite_reconduction ? " Reconduction tacite." : ""}`,
+      `Date limite pour résilier ou renégocier${fournisseur}.${e.tacite_reconduction ? " Reconduction tacite." : ""}${e.preavis_connu === false ? " Préavis non renseigné : la vraie date limite peut être plus tôt." : ""}`,
       true
     );
     if (limite !== e.date_echeance) evenement(`${e.id}-echeance`, e.date_echeance, `Échéance : ${e.nom}`, `Échéance du contrat${fournisseur}.`, false);

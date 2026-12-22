@@ -17,9 +17,13 @@ create table public.elements (
   preavis_jours int not null default 0,
   preavis_valeur int not null default 0,
   preavis_unite unite_preavis not null default 'jours',
+  preavis_connu boolean not null default true,
   statut statut_element not null default 'actif',
   tacite_reconduction boolean not null default false,
+  tacite_connue boolean not null default true,
+  engagement_termine boolean not null default false,
   montant numeric(12,2),
+  montant_ttc numeric(12,2) check (montant_ttc is null or montant_ttc >= 0),
   periodicite periodicite not null default 'annuel',
   duree_engagement_mois int check (duree_engagement_mois is null or duree_engagement_mois between 1 and 120),
   document_path text,
@@ -78,6 +82,6 @@ create policy "documents: dépôt propriétaire" on storage.objects
 create policy "documents: suppression propriétaire" on storage.objects
   for delete using (bucket_id = 'documents' and (storage.foldername(name))[1] = auth.uid()::text);
 
--- Fonction renouveler_element : voir migration-v5.sql
+-- Fonction renouveler_element : voir migration-v5-3.sql
 
 -- Quota d'analyses de PDF et statut des rappels : voir migration-v5-2.sql
